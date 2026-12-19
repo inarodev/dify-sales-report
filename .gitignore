@@ -17,6 +17,8 @@ next-env.d.ts
 
 # 社内アプリのDB（SQLite）。シードからいつでも作り直せる
 data/db/
+# Geminiが書いた日報の週ごとの結果（まとめたものはdata/seed/reports.jsonに入れてコミットする）
+data/seed/.cache/
 
 # 鍵ファイル
 *.pem
