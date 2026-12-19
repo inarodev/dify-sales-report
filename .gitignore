@@ -1,0 +1,43 @@
+# 依存パッケージ
+node_modules/
+
+# Next.jsのビルド成果物
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+# Next.jsが自動で作る型定義（コミットしない）
+next-env.d.ts
+
+# 環境変数（DifyのAPIキー・GeminiのAPIキー・メールの認証情報を入れるためコミットしない）
+.env
+.env.*
+!.env.example
+
+# 社内アプリのDB（SQLite）。シードからいつでも作り直せる
+data/db/
+
+# 鍵ファイル
+*.pem
+
+# Claude Codeの個人設定
+.claude/settings.local.json
+
+# OS・ログ
+.DS_Store
+*.log
+
+# Difyからエクスポートしたパッケージ（ZIP）と参考用のサンプル。DSLはdify/*.ymlで管理する
+*.ifpkg
+dify/samples/
+
+# 評価の結果
+reports/
+
+# Playwrightの実行結果
+test-results/
+playwright-report/
+
+# 紹介用の素材の書き出し先（READMEに載せる画像はdocs/images/に移す）
+demo-output/
