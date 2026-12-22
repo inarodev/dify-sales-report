@@ -3,23 +3,17 @@
 //   prep   ：会議・1on1の準備
 //   check  ：日報を出す前のひと声
 // 日報や案件を文章にするのと、答えの確かめ（ない日報のIDを外すなど）は、社内アプリ側（src/lib/ai/）で行う
-import { z } from "zod";
 import { checkSchema, digestSchema, judgementsSchema, prepSchema } from "../src/lib/ai/results.ts";
-import { type Data, end, gemini, Graph, ifElse, prompt, start, structuredLlm, workflowDsl } from "./nodes.ts";
+import { difyDsl, end, gemini, Graph, ifElse, jsonSchema, prompt, start, structuredLlm } from "./nodes.ts";
 
 export const APP_NAME = "営業日報AIまとめ";
 
 // 無料枠だけで動かす。無料枠の回数はモデルごとに別なので、回数の多いひと声だけ分ける。
 // 考える深さは、まとめる側をLowにする（前の日報とのつながりを見つけさせるため）
 const WRITE_MODEL = gemini("gemini-3.5-flash-lite", { thinking_level: "Low" });
+// 会議の準備は、多くの日報から話題を選ぶので、もう1段深く考えさせる
+const PREP_MODEL = gemini("gemini-3.5-flash-lite", { thinking_level: "Medium" });
 const CHECK_MODEL = gemini("gemini-3.1-flash-lite");
-
-/** zodの形をJSONスキーマにする。$schemaはDifyで使わないので外す */
-function jsonSchema(schema: z.ZodType): Data {
-  const json: Data = { ...z.toJSONSchema(schema) };
-  delete json.$schema;
-  return json;
-}
 
 const REPORTS = "対象：{{#start.target#}}\n\n# 対象の日報\n\n{{#start.reports#}}";
 const RECENT = "# それより前の2週間の日報\n\n{{#start.recent_reports#}}";
@@ -70,7 +64,7 @@ export function buildWorkflow() {
     g.link(id, "end_summary");
   }
 
-  g.add("prep", 2, 2, structuredLlm("会議・1on1の準備", WRITE_MODEL, prompt("prep.md"), [REPORTS, DEALS].join("\n\n"), jsonSchema(prepSchema)));
+  g.add("prep", 2, 2, structuredLlm("会議・1on1の準備", PREP_MODEL, prompt("prep.md"), [REPORTS, DEALS].join("\n\n"), jsonSchema(prepSchema)));
   g.add("end_prep", 3, 2, end("終了：会議・1on1の準備", [["prep", ["prep", "structured_output"]]]));
   g.link("task_kind", "prep", "prep");
   g.link("prep", "end_prep");
@@ -83,5 +77,5 @@ export function buildWorkflow() {
   g.add("end_unknown", 2, 4, end("終了：知らない種類", [["unknown_task", ["start", "task"]]]));
   g.link("task_kind", "end_unknown", "false");
 
-  return workflowDsl({ name: APP_NAME, description: "営業日報から、毎朝のまとめ・会議の準備・提出前のひと声を作る（ポートフォリオ用の作成例）", icon: "📋" }, g);
+  return difyDsl({ mode: "workflow", name: APP_NAME, description: "営業日報から、毎朝のまとめ・会議の準備・提出前のひと声を作る（ポートフォリオ用の作成例）", icon: "📋" }, g);
 }

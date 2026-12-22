@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { openDb } from "../db/client.ts";
 import { resetDb } from "../db/seed.ts";
 import { mentionsIn, prepInput, summaryInput } from "./inputs.ts";
-import { cleanDigest, cleanJudgements } from "./results.ts";
+import { cleanDigest, cleanJudgements, cleanPrep } from "./results.ts";
 
 const db = openDb(":memory:");
 resetDb(db);
@@ -69,4 +69,21 @@ test("動きのない案件は、AIの答えによらず気になる点に出る
   const digest = cleanDigest({ overall: "", members: [], recurring_topics: [], concerns: [] }, new Set(), stalledConcerns);
   assert.equal(digest.concerns.length, 1);
   assert.match(digest.concerns[0]!.detail, /サンプル建設（北野 大輔）は11月19日（木）.*サンプル化粧品（.*）は12月2日（水）/);
+});
+
+test("競合の名前が出た会社は、コードで集計して渡す。関係のない会社は混ざらない", () => {
+  const rivals = prepInput(db, "2026-12-18").inputs.deals.split("# 競合の名前が出た会社")[1]!;
+  for (const name of ["サンプル水産", "サンプル商事", "サンプル歯科", "サンプル運輸"]) assert.match(rivals, new RegExp(name));
+  assert.doesNotMatch(rivals, /サンプル金属/);
+});
+
+test("会議・1on1の準備：案件のIDは渡さず、知らない担当者はエラーにする", () => {
+  assert.doesNotMatch(prepInput(db, "2026-12-18", "m5").inputs.deals, /案件ID/);
+  assert.throws(() => prepInput(db, "2026-12-18", "koike"), /担当者が見つかりません/);
+});
+
+test("会議・1on1の準備：渡していない日報のIDと、根拠のない項目を外す", () => {
+  const item = { kind: "聞くこと" as const, title: "t", detail: "d" };
+  const items = cleanPrep({ items: [{ ...item, report_ids: [1, 99] }, { ...item, report_ids: [99] }] }, new Set([1]));
+  assert.deepEqual(items.map((i) => i.report_ids), [[1]]);
 });

@@ -63,7 +63,7 @@ export const prepSchema = z.object({
         report_ids: evidence,
       }),
     )
-    .describe("大事な順に3〜7件"),
+    .describe("大事な順に4〜6件。空にしない"),
 });
 
 /** 入力時のひと声 */
@@ -98,6 +98,11 @@ export function cleanDigest(digest: Digest, reportIds: Set<number>, stalled: Dig
       .filter((c) => c.report_ids.length > 0)
       .concat(stalled),
   };
+}
+
+/** 会議・1on1の準備。根拠の日報がない項目は、推測なので出さない */
+export function cleanPrep(prep: Prep, reportIds: Set<number>): Prep["items"] {
+  return prep.items.map((i) => ({ ...i, report_ids: keepKnown(i.report_ids, reportIds) })).filter((i) => i.report_ids.length > 0);
 }
 
 /** 渡した案件すべてに、判定が1つずつあるようにする。AIが答えなかった案件は「不明」 */

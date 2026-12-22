@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Document, isScalar, visit } from "yaml";
+import { z } from "zod";
 
 const ROOT = join(import.meta.dirname, "..");
 
@@ -27,6 +28,13 @@ export function stableId(name: string): string {
 /** dify/prompts/のファイルを読む */
 export function prompt(fileName: string): string {
   return readFileSync(join(ROOT, "dify/prompts", fileName), "utf8").trim();
+}
+
+/** zodの形をJSONスキーマにする。$schemaはDifyで使わないので外す */
+export function jsonSchema(schema: z.ZodType): Data {
+  const json: Data = { ...z.toJSONSchema(schema) };
+  delete json.$schema;
+  return json;
 }
 
 // ---- ノード ----
@@ -147,10 +155,10 @@ export class Graph {
   }
 }
 
-type AppInfo = { name: string; description: string; icon: string };
+type AppInfo = { name: string; description: string; icon: string; mode: "workflow" | "advanced-chat" };
 
-/** DSL全体（YAMLにする前のオブジェクト）。モードはワークフロー */
-export function workflowDsl(app: AppInfo, graph: Graph) {
+/** DSL全体（YAMLにする前のオブジェクト）。modeはworkflow（ワークフロー）かadvanced-chat（チャットフロー） */
+export function difyDsl(app: AppInfo, graph: Graph) {
   const typeOf = new Map(graph.nodes.map((n) => [n.id, String(n.data.type)]));
   const nodes = graph.nodes.map((n) => {
     const position = { x: 80 + n.col * 320, y: 80 + n.row * 160 };
@@ -184,7 +192,7 @@ export function workflowDsl(app: AppInfo, graph: Graph) {
   const icon = { icon: app.icon, icon_background: "#E4FBCC", icon_type: "emoji", use_icon_as_answer_icon: false };
 
   return {
-    app: { description: app.description, ...icon, mode: "workflow", name: app.name },
+    app: { description: app.description, ...icon, mode: app.mode, name: app.name },
     dependencies: [],
     kind: "app",
     // 公開したページ（Difyの画面でワークフローを実行するページ）の設定。日本語の画面にする

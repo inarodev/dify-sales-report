@@ -1,10 +1,16 @@
 // DifyのDSLを作り、dify/*.ymlに書き出す：npm run build:dify
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { buildChatflow, CHAT_APP_NAME } from "../../dify/chatflow.ts";
 import { toYaml } from "../../dify/nodes.ts";
 import { APP_NAME, buildWorkflow } from "../../dify/workflow.ts";
 
-export const HEADER = [`${APP_NAME}（Difyのワークフロー）`, "npm run build:difyで作るファイル。直接編集せず、dify/の元のファイルを直して作り直す", ""];
-
-writeFileSync(join(import.meta.dirname, "../../dify/sales-report.yml"), toYaml(buildWorkflow(), HEADER));
-console.log("dify/sales-report.ymlを書き出しました");
+const NOTE = "npm run build:difyで作るファイル。直接編集せず、dify/の元のファイルを直して作り直す";
+const files = [
+  { file: "sales-report.yml", dsl: buildWorkflow(), title: `${APP_NAME}（Difyのワークフロー）` },
+  { file: "sales-chat.yml", dsl: buildChatflow(), title: `${CHAT_APP_NAME}（Difyのチャットフロー）` },
+];
+for (const { file, dsl, title } of files) {
+  writeFileSync(join(import.meta.dirname, "../../dify", file), toYaml(dsl, [title, NOTE, ""]));
+  console.log(`dify/${file}を書き出しました`);
+}

@@ -59,3 +59,6 @@ export function initialFee(users: number): number {
   if (users <= 150) return 200_000;
   return 300_000;
 }
+
+/** 競合の製品名（どちらも架空）。どの会社の商談で名前が出たかを、AIに任せずコードで拾う */
+export const RIVALS = ["ジムラク", "ゼンカン"] as const;

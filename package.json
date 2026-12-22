@@ -12,7 +12,9 @@
     "test": "node --import ./tests/setup/module-hooks.ts --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\" \"dify/**/*.test.ts\"",
     "db:reset": "node scripts/db/reset.ts",
     "build:dify": "node scripts/dify/build.ts",
+    "dify:try": "node --env-file-if-exists=.env.local scripts/dify/try.ts",
     "eval": "node --env-file-if-exists=.env.local scripts/eval/run.ts",
+    "eval:prep": "node --env-file-if-exists=.env.local scripts/eval/prep.ts",
     "knowledge:sync": "node --env-file-if-exists=.env.local scripts/knowledge/sync.ts",
     "seed:generate": "node --env-file-if-exists=.env.local scripts/seed/generate.ts",
     "seed:build": "node scripts/seed/build.ts"

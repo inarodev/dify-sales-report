@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { buildChatflow } from "./chatflow.ts";
 import { toYaml } from "./nodes.ts";
 import { buildWorkflow } from "./workflow.ts";
 
@@ -77,4 +78,15 @@ test("LLMの答えの形は、どの項目も必須で、余分な項目を許�
   const llms = nodes.filter((n) => n.data.type === "llm");
   assert.equal(llms.length, 4);
   for (const n of llms) visit((n.data.structured_output as { schema: Record<string, unknown> }).schema);
+});
+
+test("sales-chat.ymlが最新で、開始から回答まで1本につながり、担当者と月で絞り込む", () => {
+  const chat = buildChatflow();
+  const file = readFileSync(join(import.meta.dirname, "sales-chat.yml"), "utf8");
+  assert.equal(file.slice(file.indexOf("\napp:") + 1), toYaml(chat, []).trimStart());
+  assert.equal(chat.app.mode, "advanced-chat");
+  assert.deepEqual((chat.workflow.graph.edges as Edge[]).map((e) => `${e.source}→${e.target}`), ["start→plan", "plan→search", "search→write", "write→answer"]);
+  const search = (chat.workflow.graph.nodes as unknown as Node[]).find((n) => n.id === "search")!.data;
+  const { conditions } = search.metadata_filtering_conditions as { conditions: { name: string; value: string }[] };
+  assert.deepEqual(conditions.map((c) => c.value), ["{{#plan.structured_output.member#}}", "{{#plan.structured_output.month#}}"]);
 });
