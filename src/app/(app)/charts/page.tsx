@@ -36,7 +36,9 @@ export default async function ChartsPage() {
         <h2 className="text-xl font-semibold">失注の理由（{lost.length}件）</h2>
         <div className="mt-3 rounded border border-line bg-surface p-5">
           <HorizontalBars rows={reasons} unit="件" />
-          <div className="mt-5 overflow-x-auto">
+          <p className="mt-5 text-sm text-ink-soft sm:hidden">表は横に動かせます</p>
+          {/* 幅が狭いと横にスクロールするので、tabIndexでキーボードでも移れるようにする */}
+          <div role="region" aria-label="失注した案件の表" tabIndex={0} className="mt-2 overflow-x-auto sm:mt-5">
             <table className="w-full min-w-[40rem] text-left text-sm">
               <thead className="border-b border-line text-ink-soft">
                 <tr>

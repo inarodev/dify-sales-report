@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { openDb } from "../db/client.ts";
 import { createReport, findReport, updateReport } from "../db/queries.ts";
 import { resetDb } from "../db/seed.ts";
 import type { ReportInput } from "../report-input.ts";
 import type { DifyRequest } from "./client.ts";
-import { findDataset, reportChunk, syncDocument } from "./knowledge.ts";
+import { findDataset, knowledgeRequest, reportChunk, syncAfterSave, syncDocument } from "./knowledge.ts";
 
 /** メモリの中だけで動く、Difyのナレッジの代わり */
 function fakeDify() {
@@ -119,4 +119,64 @@ test("DBに日報がなくなった月のドキュメントは消す", async () 
 
 test("ナレッジがないときは、作らずに理由を伝える", async () => {
   await assert.rejects(findDataset(fakeDify().request), /knowledge:sync/);
+});
+
+/** やり直しの待ち時間（10秒〜60秒）を、実際には待たずに進める */
+async function skipWaits<T>(t: TestContext, promise: Promise<T>): Promise<T> {
+  let done = false;
+  const finish = () => void (done = true);
+  promise.then(finish, finish);
+  while (!done) {
+    await new Promise((r) => setImmediate(r));
+    t.mock.timers.tick(60_000);
+  }
+  return promise;
+}
+
+test("無料プランの上限と索引の作成中は3回までやり直し、権限のエラーはやり直さない", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let reply = { status: 0, body: "" };
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(reply.body, { status: reply.status }));
+  const request = knowledgeRequest({ ...process.env, DIFY_DATASET_API_KEY: "k" })!;
+  const countCalls = async (status: number, body: object) => {
+    reply = { status, body: JSON.stringify(body) };
+    fetch.mock.resetCalls();
+    await assert.rejects(skipWaits(t, request("GET", "/datasets")), { status });
+    return fetch.mock.callCount();
+  };
+  assert.equal(await countCalls(403, { code: "forbidden", message: "Rate limit exceeded" }), 4);
+  assert.equal(await countCalls(400, { code: "invalid_action", message: "indexing" }), 4);
+  assert.equal(await countCalls(429, {}), 4);
+  assert.equal(await countCalls(403, { code: "forbidden", message: "no permission" }), 1);
+  assert.equal(await countCalls(400, { code: "invalid_param", message: "x" }), 1);
+});
+
+/** 環境変数を、テストの間だけ変える */
+function setEnv(t: TestContext, values: Record<string, string>) {
+  const before = { ...process.env };
+  t.after(() => {
+    process.env = before;
+  });
+  process.env = { ...before, ...values };
+}
+
+test("ナレッジのキーがなければ、日報を出しても同期しない", async (t) => {
+  setEnv(t, { DIFY_DATASET_API_KEY: "" });
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response("{}"));
+  await syncAfterSave(openDb(":memory:"), { memberId: "m1", month: "2026-12" });
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("同期に失敗しても、記録を残すだけで止まらず、次の同期も動く。記録にキーは出さない", async (t) => {
+  setEnv(t, { DIFY_DATASET_API_KEY: "secret-key", DIFY_DATASET_ID: "ds" });
+  const db = openDb(":memory:");
+  resetDb(db);
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response("だめ", { status: 401 }));
+  const log = t.mock.method(console, "error", () => {});
+  await Promise.all([syncAfterSave(db, { memberId: "m1", month: "2026-11" }), syncAfterSave(db, { memberId: "m2", month: "2026-12" })]);
+  const messages = log.mock.calls.map((c) => String(c.arguments[0]));
+  assert.equal(fetch.mock.callCount(), 2);
+  assert.match(messages[0]!, /m1 2026-11.*401/);
+  assert.match(messages[1]!, /m2 2026-12.*401/);
+  assert.doesNotMatch(messages.join(), /secret-key/);
 });

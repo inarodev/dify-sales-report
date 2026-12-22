@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openDb } from "../db/client.ts";
 import { resetDb } from "../db/seed.ts";
-import { mentionsIn, prepInput, summaryInput } from "./inputs.ts";
+import { checkInput, mentionsIn, prepInput, rivalsText, summaryInput } from "./inputs.ts";
 import { cleanDigest, cleanJudgements, cleanPrep } from "./results.ts";
 
 const db = openDb(":memory:");
@@ -86,4 +86,71 @@ test("会議・1on1の準備：渡していない日報のIDと、根拠のな�
   const item = { kind: "聞くこと" as const, title: "t", detail: "d" };
   const items = cleanPrep({ items: [{ ...item, report_ids: [1, 99] }, { ...item, report_ids: [99] }] }, new Set([1]));
   assert.deepEqual(items.map((i) => i.report_ids), [[1]]);
+});
+
+test("最後の活動からちょうど14日で止まっている扱いにし、13日ではしない", () => {
+  // d28の最後の活動は12月2日
+  const d28 = (date: string) => {
+    const { inputs, stalledConcerns } = summaryInput(db, date);
+    const text = inputs.deals.split("\n\n").find((d) => d.startsWith("案件ID:d28 "))!;
+    return { text, listed: stalledConcerns.some((c) => c.detail.includes("サンプル化粧品")) };
+  };
+  const day13 = d28("2026-12-15");
+  assert.match(day13.text, /13日前/);
+  assert.doesNotMatch(day13.text, /★/);
+  assert.equal(day13.listed, false);
+  const day14 = d28("2026-12-16");
+  assert.match(day14.text, /14日前/);
+  assert.match(day14.text, /★14日以上、動きがない/);
+  assert.equal(day14.listed, true);
+});
+
+test("日報のない日のまとめは、0件とわかる形になり、案件と前の日報は渡す", () => {
+  const { inputs, reportCount, dealIds } = summaryInput(db, "2026-12-19");
+  assert.equal(reportCount, 0);
+  assert.equal(inputs.reports, "（なし）");
+  assert.match(inputs.recent_reports, /^日報ID:\d+ 2026-12-18 /m);
+  assert.ok(dealIds.length > 0);
+});
+
+test("日報が1件もない時期は、日報も案件も「なし」で、気になる点も作らない", () => {
+  const { inputs, reportIds, stalledConcerns } = summaryInput(db, "2020-01-01");
+  assert.deepEqual([inputs.reports, inputs.recent_reports, inputs.deals], ["（なし）", "（なし）", "（なし）"]);
+  assert.equal(reportIds.size, 0);
+  assert.deepEqual(stalledConcerns, []);
+});
+
+test("参考に渡す日報は前の14日分、準備に使う日報は当日を含む14日分", () => {
+  const datesIn = (text: string) => [...text.matchAll(/^日報ID:\d+ (\S+)/gm)].map((m) => m[1]!).sort();
+  // 境目の12月4日（14日前）と12月5日（土）の前後を、日報を足して確かめる
+  const own = openDb(":memory:");
+  resetDb(own);
+  own.exec(`INSERT INTO daily_reports (member_id, report_date, submitted_at) VALUES
+    ('m1', '2026-12-05', '2026-12-05T18:00:00+09:00')`);
+  const recent = datesIn(summaryInput(own, "2026-12-18").inputs.recent_reports);
+  assert.deepEqual([recent[0], recent.at(-1)], ["2026-12-04", "2026-12-17"]);
+  const prep = datesIn(prepInput(own, "2026-12-18").inputs.reports);
+  assert.deepEqual([prep[0], prep.at(-1)], ["2026-12-05", "2026-12-18"]);
+});
+
+test("競合の名前が出ていなければ「なし」にする", () => {
+  assert.equal(rivalsText([]), "（なし）");
+});
+
+test("ひと声には、空欄の項目と訪問先のない活動がわかる形で渡す", () => {
+  const { inputs } = checkInput(
+    {
+      reportDate: "2026-12-21",
+      note: "",
+      activities: [
+        { activityType: "デモ", customerId: "c01", dealId: null, content: "説明した", customerSaid: "高い", nextAction: "" },
+        { activityType: "社内作業", customerId: null, dealId: null, content: "資料作成", customerSaid: "", nextAction: "送る" },
+      ],
+    },
+    (id) => `${id}社`,
+  );
+  const [first, second, note] = inputs.reports.split("\n\n");
+  assert.equal(first, "活動1：デモ／訪問先：c01社\n商談内容：説明した\n顧客に言われたこと：高い\n次のアクション：（空欄）");
+  assert.match(second!, /^活動2：社内作業／訪問先：なし\n[\s\S]*顧客に言われたこと：（空欄）\n次のアクション：送る$/);
+  assert.equal(note, "所感：（空欄）");
 });

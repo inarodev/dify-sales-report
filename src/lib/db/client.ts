@@ -5,7 +5,8 @@ import { SCHEMA_SQL } from "./schema.ts";
 
 export type Db = DatabaseSync;
 
-const DB_PATH = join(process.cwd(), "data/db/app.db");
+// E2Eのテストでは、手元のデータを壊さないよう、APP_DB_PATHで別のファイルにする
+const DB_PATH = process.env.APP_DB_PATH || join(process.cwd(), "data/db/app.db");
 
 /** DBを開き、表がなければ作る。テストでは":memory:"を渡し、メモリの中だけに作る */
 export function openDb(path: string = DB_PATH): Db {

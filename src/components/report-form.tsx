@@ -39,7 +39,9 @@ export function ReportForm({ reportId, initial, maxDate, memberId, customers, de
   // pendingは、サーバーの保存が終わるまでtrueになる
   const [pending, startTransition] = useTransition();
   // AIのひと声。nullはまだ読んでもらっていない。1回だけ聞き、次に押したときはそのまま提出する
-  const [hints, setHints] = useState<Check["hints"] | null>(null);
+  const [hints, setHints] = useState<(Check["hints"][number] & { edited?: boolean })[] | null>(null);
+  /** 指摘された活動（所感は0）を書き直したら、印を付ける。書いている途中で指摘が消えると困るので、残しておく */
+  const markEdited = (activity: number) => setHints((list) => list?.map((h) => (h.activity === activity ? { ...h, edited: true } : h)) ?? null);
   const errors = result?.errors ?? {};
 
   /** 直した欄のエラーを消す */
@@ -53,6 +55,7 @@ export function ReportForm({ reportId, initial, maxDate, memberId, customers, de
   const update = (key: number, change: Partial<ActivityInput>) => {
     setActivities((list) => list.map((a) => (a.key === key ? { key, value: { ...a.value, ...change } } : a)));
     const index = activities.findIndex((a) => a.key === key);
+    markEdited(index + 1);
     // 活動の種類を変えると、訪問先が要るかどうかも変わる
     const names = Object.keys(change).flatMap((name) => (name === "activityType" ? [name, "customerId"] : [name]));
     clearErrors(...names.map((name) => `activities.${index}.${name}`));
@@ -69,9 +72,10 @@ export function ReportForm({ reportId, initial, maxDate, memberId, customers, de
     setResult(null);
     startTransition(async () => {
       if (reportId === null && hints === null) {
-        const found = await checkReport(input);
-        setHints(found);
-        if (found.length > 0) return;
+        const checked = await checkReport(input);
+        if ("problem" in checked) return setResult(checked.problem);
+        setHints(checked.hints);
+        if (checked.hints.length > 0) return;
       }
       // うまくいくと日報の画面に移るので、結果が返るのは保存できなかったときだけ
       setResult(await saveReport(reportId, input));
@@ -110,6 +114,9 @@ export function ReportForm({ reportId, initial, maxDate, memberId, customers, de
                     setActivities((list) => list.filter((a) => a.key !== key));
                     // エラーは「何番目か」で覚えているので、ずれないように消す
                     setResult(null);
+                    setHints((list) =>
+                      list?.filter((h) => h.activity !== i + 1).map((h) => (h.activity > i + 1 ? { ...h, activity: h.activity - 1 } : h)) ?? null,
+                    );
                   }}
                 >
                   消す
@@ -182,6 +189,7 @@ export function ReportForm({ reportId, initial, maxDate, memberId, customers, de
         {(props) => <textarea {...props} rows={3} value={note} onChange={(e) => {
               setNote(e.target.value);
               clearErrors("note");
+              markEdited(0);
             }} />}
       </Field>
 
@@ -193,6 +201,7 @@ export function ReportForm({ reportId, initial, maxDate, memberId, customers, de
               <li key={i}>
                 {h.activity > 0 && `活動${h.activity}：`}
                 {h.message}
+                {h.edited && <span className="ml-2 text-sm font-semibold text-ok">書き直しました</span>}
               </li>
             ))}
           </ul>

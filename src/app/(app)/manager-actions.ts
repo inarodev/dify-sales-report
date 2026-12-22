@@ -66,6 +66,7 @@ export async function prepareMeeting(memberId: string): Promise<PrepResult> {
   const db = getDb();
   const date = previousReportDate(db, today());
   if (!date) return { ok: false, message: "もとにする日報がありません" };
+  if (typeof memberId !== "string") return { ok: false, message: "担当者が見つかりません" };
   if (memberId && findMember(db, memberId)?.role !== "sales") return { ok: false, message: "担当者が見つかりません" };
   try {
     const items = await makePrep(db, date, memberId || undefined);

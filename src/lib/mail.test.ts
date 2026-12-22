@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { openDb } from "./db/client.ts";
 import { resetDb } from "./db/seed.ts";
 import { findSummary, saveSummary } from "./db/summaries.ts";
-import { mailSummary } from "./mail.ts";
+import { buildMail, mailReady, mailSummary } from "./mail.ts";
 
 const DATE = "2026-12-18";
 const NOW = "2026-12-21T09:00:00+09:00";
@@ -48,4 +48,33 @@ test("設定がなければ送らず、失敗したら送信済みにしない",
   assert.equal(sent.length, 0);
   await assert.rejects(mailSummary(db, DATE, NOW, env, post(403)), /403/);
   assert.equal(findSummary(db, DATE)!.mailed_at, null);
+});
+
+test("AIの書いた文は、どの欄でもHTMLとして働かない", () => {
+  const evil = `<img src="x" onerror="alert(1)">&`;
+  const { html } = buildMail(
+    {
+      target_date: DATE,
+      overall: evil,
+      members: [],
+      concerns: [{ type: "その他", title: evil, detail: evil, report_ids: [1] }],
+      created_at: NOW,
+      mailed_at: null,
+    },
+    { 1: { date: DATE, name: evil } },
+    "http://localhost:3000",
+  );
+  assert.doesNotMatch(html, /<img/);
+  assert.equal(html.split("&lt;img src=&quot;x&quot; onerror=&quot;alert(1)&quot;&gt;&amp;").length - 1, 4);
+});
+
+test("気になる点がない日は、そう書いて送る", () => {
+  const mail = buildMail({ target_date: DATE, overall: "平穏", members: [], concerns: [], created_at: NOW, mailed_at: null }, {}, "http://localhost:3000");
+  for (const body of [mail.html, mail.text]) assert.match(body, /気になる点は見つかりませんでした/);
+});
+
+test("キーと宛先の両方がそろったときだけ、送る設定とみなす", () => {
+  assert.equal(mailReady(env), true);
+  assert.equal(mailReady({ ...env, MAIL_TO: "" }), false);
+  assert.equal(mailReady({ ...env, RESEND_API_KEY: undefined }), false);
 });
