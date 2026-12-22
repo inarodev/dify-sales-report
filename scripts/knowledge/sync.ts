@@ -20,10 +20,7 @@ const keys = db
   .all() as { memberId: string; month: string }[];
 for (const [i, key] of keys.entries()) {
   const r = await syncDocument(request, datasetId, db, key);
-  const changes = r.created + r.added + r.updated + r.deleted;
-  console.log(
-    `[${i + 1}/${keys.length}] ${r.name}：${changes === 0 ? "変わりなし" : `新しく作成${r.created}、追加${r.added}、更新${r.updated}、削除${r.deleted}`}`,
-  );
-  if (changes > 0 && i < keys.length - 1) await new Promise((done) => setTimeout(done, INTERVAL_MS));
+  console.log(`[${i + 1}/${keys.length}] ${r.name}：${r.changed ? `日報${r.reports}件を書き込みました` : "変わりなし"}`);
+  if (r.changed && i < keys.length - 1) await new Promise((done) => setTimeout(done, INTERVAL_MS));
 }
 db.close();

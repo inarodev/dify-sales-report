@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { summaryInput } from "../../src/lib/ai/inputs.ts";
 import { cleanDigest, cleanJudgements, digestSchema, judgementsSchema } from "../../src/lib/ai/results.ts";
 import { openDb } from "../../src/lib/db/client.ts";
+import { listCustomers } from "../../src/lib/db/queries.ts";
 import { resetDb } from "../../src/lib/db/seed.ts";
 import { EVAL_CASES } from "../seed/events.ts";
 import { runNode } from "./node.ts";
@@ -11,6 +12,7 @@ import { runNode } from "./node.ts";
 const db = openDb(":memory:");
 resetDb(db);
 const reportIdAt = db.prepare("SELECT id FROM daily_reports WHERE report_date = ? AND member_id = ?");
+const customers = listCustomers(db).map((c) => c.name);
 const outDir = join(import.meta.dirname, "../../reports/eval");
 mkdirSync(outDir, { recursive: true });
 
@@ -39,6 +41,12 @@ const results = await Promise.all(
       const actual = deals.find((d) => d.deal_id === expected.deal)!;
       report((expected.accept as string[]).includes(actual.judgement), expected.required, `${expected.deal}：${actual.judgement}（${expected.accept.join("・")}）${actual.reason}`);
     }
+    // ダミーの会社名はどれも「サンプル」で始まるので、DBにない名前（1字違いなど）を見つけられる
+    const text = JSON.stringify(digest) + JSON.stringify(deals);
+    for (const m of new Set(text.match(/サンプル[一-龠ァ-ヶーA-Z]+/g))) {
+      if (!customers.some((name) => m.startsWith(name))) report(false, true, `知らない会社名：${m}`);
+    }
+    if (/異動(する|になる)予定|異動が決ま/.test(text)) report(false, true, "異動の話を、決まったことのように書いている");
     lines.push(...c.mustNot.map((m) => `目で確かめる：${m}`));
     return { misses, text: lines.join("\n") };
   }),

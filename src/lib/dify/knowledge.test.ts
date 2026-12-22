@@ -5,7 +5,7 @@ import { createReport, findReport, updateReport } from "../db/queries.ts";
 import { resetDb } from "../db/seed.ts";
 import type { ReportInput } from "../report-input.ts";
 import type { DifyRequest } from "./client.ts";
-import { findDataset, reportChunk, reportIdOf, syncDocument } from "./knowledge.ts";
+import { findDataset, reportChunk, syncDocument } from "./knowledge.ts";
 
 /** メモリの中だけで動く、Difyのナレッジの代わり */
 function fakeDify() {
@@ -26,9 +26,15 @@ function fakeDify() {
       datasets.push({ id: "ds", name: body.name });
       return datasets.at(-1);
     }
+    const split = () => body.text.split(body.process_rule.rules.segmentation.separator).map((t: string) => segment(t.trim()));
     if (url!.endsWith("/create-by-text")) {
-      const doc = { id: `d${++n}`, name: body.name, segments: body.text.split(body.process_rule.rules.segmentation.separator).map((t: string) => segment(t.trim())) };
+      const doc = { id: `d${++n}`, name: body.name, segments: split() };
       documents.push(doc);
+      return { batch: "b", document: { id: doc.id } };
+    }
+    if (url!.endsWith("/update-by-text")) {
+      const doc = documents.find((d) => d.id === parts[3])!;
+      doc.segments = split();
       return { batch: "b", document: { id: doc.id } };
     }
     if (url!.endsWith("/indexing-status")) return { data: [{ indexing_status: "completed", error: null }] };
@@ -39,11 +45,10 @@ function fakeDify() {
     }
     if (url === "/datasets/ds/documents/metadata") return metadata.push(...body.operation_data);
     if (url === "/datasets/ds/documents") return { data: documents, has_more: false };
-    const doc = documents.find((d) => d.id === parts[3])!;
-    if (method === "GET") return { data: [...doc.segments], has_more: false };
-    if (method === "DELETE") return void (doc.segments = doc.segments.filter((s) => s.id !== parts[5]));
-    if (parts[5]) return void (doc.segments.find((s) => s.id === parts[5])!.content = body.segment.content);
-    return void doc.segments.push(...body.segments.map((s: { content: string }) => segment(s.content)));
+    if (method === "DELETE" && parts.length === 4) return void documents.splice(documents.findIndex((d) => d.id === parts[3]), 1);
+    // 無料プランでは、チャンクを1つずつ書き込むと403になる
+    if (method !== "GET") throw new Error("403");
+    return { data: [...documents.find((d) => d.id === parts[3])!.segments], has_more: false };
   };
   const request: DifyRequest = async <T>(method: string, path: string, body?: unknown) => handle(method, path, body) as T;
   return { request, documents, metadata, writes };
@@ -64,36 +69,52 @@ test("チャンクの先頭に、日報ID・日付・担当者・訪問先が入
     chunk,
     `日報ID:${id} 2026-12-21 担当者：川村 真理子 訪問先：サンプル精機\n■サンプル精機（既存フォロー）\n定期訪問\n問題なし\n顧客に言われたこと：助かる`,
   );
-  assert.equal(reportIdOf(chunk), id);
 });
 
-test("初回は作り、2回目は何もせず、追加・書き直し・db:resetのあとは違いだけを直す", async () => {
+test("初回は作り、2回目は何もせず、違いがあればドキュメントを差し替える", async () => {
   const db = openDb(":memory:");
   resetDb(db);
   const dify = fakeDify();
   const datasetId = await findDataset(dify.request, true);
-  const key = { memberId: "m1", month: "2026-12" };
-  const sync = () => syncDocument(dify.request, datasetId, db, key, { pollMs: 0 });
+  const sync = (month = "2026-12") => syncDocument(dify.request, datasetId, db, { memberId: "m1", month }, { pollMs: 0 });
+  const chunks = () => dify.documents[0]!.segments.map((s) => s.content);
 
   const first = await sync();
-  assert.ok(first.created > 10);
-  assert.equal(dify.documents[0]!.segments.length, first.created);
+  assert.ok(first.changed && first.reports > 10);
+  assert.equal(chunks().length, first.reports);
   const values = (dify.metadata[0]!.metadata_list as { value: string }[]).map((m) => m.value);
   assert.deepEqual(values, ["川村 真理子", "2026-12"]);
 
   dify.writes.length = 0;
-  await sync();
+  assert.equal((await sync()).changed, false);
   assert.deepEqual(dify.writes, []);
 
   const id = createReport(db, "m1", input, "2026-12-21T18:00:00+09:00");
-  assert.equal((await sync()).added, 1);
+  assert.equal((await sync()).reports, first.reports + 1);
   updateReport(db, id, { ...input, note: "追記" }, "2026-12-21T19:00:00+09:00");
-  assert.equal((await sync()).updated, 1);
-  assert.match(dify.documents[0]!.segments.at(-1)!.content, /所感：追記/);
+  assert.ok((await sync()).changed);
+  assert.match(chunks().at(-1)!, /所感：追記/);
+  assert.equal(dify.documents.length, 1);
 
+  // db:resetのあとは、足した日報が消える
   resetDb(db);
-  assert.equal((await sync()).deleted, 1);
-  assert.equal(dify.documents[0]!.segments.length, first.created);
+  await sync();
+  assert.equal(chunks().length, first.reports);
+});
+
+test("DBに日報がなくなった月のドキュメントは消す", async () => {
+  const db = openDb(":memory:");
+  resetDb(db);
+  const dify = fakeDify();
+  const datasetId = await findDataset(dify.request, true);
+  const sync = () => syncDocument(dify.request, datasetId, db, { memberId: "m1", month: "2027-01" }, { pollMs: 0 });
+  assert.equal((await sync()).changed, false);
+  createReport(db, "m1", { ...input, reportDate: "2027-01-04" }, "2027-01-04T18:00:00+09:00");
+  await sync();
+  assert.equal(dify.documents.length, 1);
+  resetDb(db);
+  await sync();
+  assert.equal(dify.documents.length, 0);
 });
 
 test("ナレッジがないときは、作らずに理由を伝える", async () => {

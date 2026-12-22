@@ -40,11 +40,6 @@ export function reportChunk(report: Report, { dealIds = false } = {}): string {
   return lines.join("\n").replaceAll(SEPARATOR, "").replace(/\n\s*\n/g, "\n").trim();
 }
 
-export const reportIdOf = (chunk: string): number | null => {
-  const m = chunk.match(/^日報ID:(\d+)/);
-  return m ? Number(m[1]) : null;
-};
-
 export type DocumentKey = { memberId: string; month: string };
 export const documentName = (memberName: string, month: string) => `${month} ${memberName}`;
 
@@ -107,29 +102,31 @@ async function setMetadata(request: DifyRequest, datasetId: string, documentId: 
   });
 }
 
-async function createDocument(request: DifyRequest, datasetId: string, name: string, chunks: string[], pollMs: number): Promise<string> {
-  const { batch, document } = await request<{ batch: string; document: { id: string } }>(
-    "POST",
-    `/datasets/${datasetId}/document/create-by-text`,
-    {
-      name,
-      text: chunks.join(`\n${SEPARATOR}\n`),
-      indexing_technique: "high_quality",
-      doc_form: "text_model",
-      doc_language: "Japanese",
-      process_rule: {
-        mode: "custom",
-        rules: {
-          pre_processing_rules: [
-            { id: "remove_extra_spaces", enabled: false },
-            { id: "remove_urls_emails", enabled: false },
-          ],
-          // 日報1件が途中で切れないよう、長さの上限を大きくする
-          segmentation: { separator: SEPARATOR, max_tokens: 4000, chunk_overlap: 0 },
-        },
+/** ドキュメントを作る。documentIdがあれば、そのドキュメントの中身を丸ごと差し替える */
+async function writeDocument(
+  request: DifyRequest,
+  datasetId: string,
+  { documentId, name, chunks, pollMs }: { documentId?: string; name: string; chunks: string[]; pollMs: number },
+): Promise<string> {
+  const path = documentId ? `documents/${documentId}/update-by-text` : "document/create-by-text";
+  const { batch, document } = await request<{ batch: string; document: { id: string } }>("POST", `/datasets/${datasetId}/${path}`, {
+    name,
+    text: chunks.join(`\n${SEPARATOR}\n`),
+    ...(documentId ? {} : { indexing_technique: "high_quality" }),
+    doc_form: "text_model",
+    doc_language: "Japanese",
+    process_rule: {
+      mode: "custom",
+      rules: {
+        pre_processing_rules: [
+          { id: "remove_extra_spaces", enabled: false },
+          { id: "remove_urls_emails", enabled: false },
+        ],
+        // 日報1件が途中で切れないよう、長さの上限を大きくする
+        segmentation: { separator: SEPARATOR, max_tokens: 4000, chunk_overlap: 0 },
       },
     },
-  );
+  });
   // 索引の作成は裏で進むので、終わるまで見に行く
   for (let i = 0; i < 60; i++) {
     const { data } = await request<{ data: { indexing_status: string; error: string | null }[] }>(
@@ -143,9 +140,13 @@ async function createDocument(request: DifyRequest, datasetId: string, name: str
   throw new Error(`「${name}」の索引の作成が終わりません`);
 }
 
-export type SyncResult = { name: string; created: number; added: number; updated: number; deleted: number };
+/** changedは、中身を書き込んだか。reportsは、そのドキュメントに入っている日報の数 */
+export type SyncResult = { name: string; changed: boolean; reports: number };
 
-/** 1つのドキュメント（担当者×月）を、DBの日報と同じ中身にする */
+/**
+ * 1つのドキュメント（担当者×月）を、DBの日報と同じ中身にする。
+ * Difyの無料プランではチャンクを1つずつ足せない（403になる）ので、違いがあればドキュメントを丸ごと差し替える
+ */
 export async function syncDocument(
   request: DifyRequest,
   datasetId: string,
@@ -155,42 +156,23 @@ export async function syncDocument(
 ): Promise<SyncResult> {
   const member = listMembers(db).find((m) => m.id === key.memberId)!;
   const reports = listReports(db, { memberId: key.memberId, from: `${key.month}-01`, to: `${key.month}-31` }, { limit: 100, offset: 0 });
-  const expected = new Map(reports.reverse().map((r) => [r.id, reportChunk(r)]));
+  const chunks = reports.reverse().map((r) => reportChunk(r));
   const name = documentName(member.name, key.month);
-  const result: SyncResult = { name, created: 0, added: 0, updated: 0, deleted: 0 };
 
   const documents = await listAll<{ id: string; name: string }>(request, `/datasets/${datasetId}/documents`);
   const existing = documents.find((d) => d.name === name);
-  if (!existing) {
-    if (expected.size === 0) return result;
-    const documentId = await createDocument(request, datasetId, name, [...expected.values()], pollMs);
-    await setMetadata(request, datasetId, documentId, { member: member.name, month: key.month });
-    return { ...result, created: expected.size };
+  if (existing) {
+    const segments = await listAll<Segment>(request, `/datasets/${datasetId}/documents/${existing.id}/segments`);
+    const current = segments.map((s) => s.content.trim()).sort();
+    if (JSON.stringify(current) === JSON.stringify(chunks.toSorted())) return { name, changed: false, reports: chunks.length };
   }
-
-  const path = `/datasets/${datasetId}/documents/${existing.id}/segments`;
-  const seen = new Set<number>();
-  for (const segment of await listAll<Segment>(request, path)) {
-    const id = reportIdOf(segment.content);
-    const content = id === null || seen.has(id) ? undefined : expected.get(id);
-    if (content === undefined) {
-      // DBにない日報（db:resetで消えたもの）や、重なったチャンク
-      await request("DELETE", `${path}/${segment.id}`);
-      result.deleted++;
-      continue;
-    }
-    seen.add(id!);
-    if (segment.content.trim() !== content) {
-      await request("POST", `${path}/${segment.id}`, { segment: { content } });
-      result.updated++;
-    }
+  if (chunks.length === 0) {
+    if (existing) await request("DELETE", `/datasets/${datasetId}/documents/${existing.id}`);
+    return { name, changed: existing !== undefined, reports: 0 };
   }
-  const missing = [...expected].filter(([id]) => !seen.has(id)).map(([, content]) => ({ content }));
-  if (missing.length > 0) {
-    await request("POST", path, { segments: missing });
-    result.added = missing.length;
-  }
-  return result;
+  const documentId = await writeDocument(request, datasetId, { ...(existing ? { documentId: existing.id } : {}), name, chunks, pollMs });
+  await setMetadata(request, datasetId, documentId, { member: member.name, month: key.month });
+  return { name, changed: true, reports: chunks.length };
 }
 
 // 続けて提出されたとき、同じドキュメントを同時に直さないよう、1つずつ順番に行う
