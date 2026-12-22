@@ -23,4 +23,7 @@ for (const [i, key] of keys.entries()) {
   console.log(`[${i + 1}/${keys.length}] ${r.name}：${r.changed ? `日報${r.reports}件を書き込みました` : "変わりなし"}`);
   if (r.changed && i < keys.length - 1) await new Promise((done) => setTimeout(done, INTERVAL_MS));
 }
+// チャットフロー（dify/chatflow.ts）の絞り込みに使うID
+const { doc_metadata: fields } = await request<{ doc_metadata: { id: string; name: string }[] }>("GET", `/datasets/${datasetId}/metadata`);
+console.log(`絞り込みの項目のID：${fields.map((f) => `${f.name}＝${f.id}`).join("、")}`);
 db.close();

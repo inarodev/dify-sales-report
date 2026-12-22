@@ -11,6 +11,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --import ./tests/setup/module-hooks.ts --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\" \"dify/**/*.test.ts\"",
     "test:e2e": "playwright test",
+    "demo:capture": "node scripts/demo/capture.ts",
     "db:reset": "node scripts/db/reset.ts",
     "build:dify": "node scripts/dify/build.ts",
     "dify:try": "node --env-file-if-exists=.env.local scripts/dify/try.ts",
