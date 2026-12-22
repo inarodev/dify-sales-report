@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Pager, ReportList } from "@/components/report-list";
 import { getDb } from "@/lib/db/client";
 import { countReports, listCustomers, listMembers, listReports } from "@/lib/db/queries";
 import { parseReportQuery, reportListHref } from "@/lib/search-params";
-import { requireMember } from "@/lib/session";
+import { requireManager } from "@/lib/session";
 
 export const metadata: Metadata = { title: "日報の一覧" };
 
@@ -13,8 +12,7 @@ export const metadata: Metadata = { title: "日報の一覧" };
 const PAGE_SIZE = 18;
 
 export default async function ReportsPage({ searchParams }: PageProps<"/reports">) {
-  const member = await requireMember();
-  if (member.role !== "manager") redirect("/my-reports");
+  await requireManager();
 
   const { filter, page } = parseReportQuery(await searchParams);
   const db = getDb();

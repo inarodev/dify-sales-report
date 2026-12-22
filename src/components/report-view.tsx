@@ -20,7 +20,7 @@ export function ReportBody({ report }: { report: Report }) {
               <p className="break-words whitespace-pre-wrap">{a.content}</p>
               {a.customer_said && (
                 <p className="rounded bg-voice-pale px-3 py-2 break-words whitespace-pre-wrap">
-                  <span className="block text-sm font-semibold text-[#80520f]">顧客に言われたこと</span>
+                  <span className="block text-sm font-semibold text-voice-ink">顧客に言われたこと</span>
                   {a.customer_said}
                 </p>
               )}

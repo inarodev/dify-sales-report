@@ -7,7 +7,14 @@ const MENU = {
     { href: "/reports/new", label: "日報を書く" },
     { href: "/my-reports", label: "自分の日報" },
   ],
-  manager: [{ href: "/reports", label: "日報の一覧" }],
+  manager: [
+    { href: "/today", label: "今朝のまとめ" },
+    { href: "/deals", label: "案件" },
+    { href: "/prep", label: "会議・1on1の準備" },
+    { href: "/charts", label: "グラフ" },
+    { href: "/chat", label: "日報に質問" },
+    { href: "/reports", label: "日報の一覧" },
+  ],
 };
 
 /** ログインした後の画面に共通の枠。(app)のかっこは、URLに出ないフォルダの印 */
@@ -20,7 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Link href="/" className="py-3 text-lg font-semibold">
             営業日報
           </Link>
-          <nav className="flex gap-6" aria-label="メニュー">
+          <nav className="flex flex-wrap gap-x-5" aria-label="メニュー">
             {MENU[member.role].map((item) => (
               <NavLink key={item.href} href={item.href}>
                 {item.label}

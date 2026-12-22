@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
-import { type SaveResult, saveReport } from "@/app/(app)/reports/actions";
+import { checkReport, type SaveResult, saveReport } from "@/app/(app)/reports/actions";
+import type { Check } from "@/lib/ai/results";
 import { formatDate } from "@/lib/dates";
 import type { CustomerOption, DealOption } from "@/lib/db/queries";
 import { ACTIVITY_TYPES, type ActivityType } from "@/lib/domain";
@@ -37,6 +38,8 @@ export function ReportForm({ reportId, initial, maxDate, memberId, customers, de
   const [result, setResult] = useState<SaveResult | null>(null);
   // pendingは、サーバーの保存が終わるまでtrueになる
   const [pending, startTransition] = useTransition();
+  // AIのひと声。nullはまだ読んでもらっていない。1回だけ聞き、次に押したときはそのまま提出する
+  const [hints, setHints] = useState<Check["hints"] | null>(null);
   const errors = result?.errors ?? {};
 
   /** 直した欄のエラーを消す */
@@ -65,6 +68,11 @@ export function ReportForm({ reportId, initial, maxDate, memberId, customers, de
     }
     setResult(null);
     startTransition(async () => {
+      if (reportId === null && hints === null) {
+        const found = await checkReport(input);
+        setHints(found);
+        if (found.length > 0) return;
+      }
       // うまくいくと日報の画面に移るので、結果が返るのは保存できなかったときだけ
       setResult(await saveReport(reportId, input));
     });
@@ -177,6 +185,20 @@ export function ReportForm({ reportId, initial, maxDate, memberId, customers, de
             }} />}
       </Field>
 
+      {hints !== null && hints.length > 0 && (
+        <div role="status" className="rounded bg-voice-pale px-4 py-3">
+          <p className="font-semibold text-voice-ink">AIからのひと声（まだ提出していません）</p>
+          <ul className="mt-1 list-disc pl-5">
+            {hints.map((h, i) => (
+              <li key={i}>
+                {h.activity > 0 && `活動${h.activity}：`}
+                {h.message}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm">書き足しても、このまま提出してもかまいません。</p>
+        </div>
+      )}
       {result && (
         <p role="alert" className="rounded bg-danger-pale px-4 py-3 text-danger">
           {result.message}
@@ -188,7 +210,7 @@ export function ReportForm({ reportId, initial, maxDate, memberId, customers, de
         </p>
       )}
       <button className="button button-primary min-w-40" disabled={pending}>
-        {pending ? "保存しています" : reportId === null ? "提出する" : "書き直しを保存する"}
+        {pending ? (reportId === null && hints === null ? "AIが読んでいます" : "保存しています") : reportId !== null ? "書き直しを保存する" : hints?.length ? "この内容で提出する" : "提出する"}
       </button>
     </form>
   );

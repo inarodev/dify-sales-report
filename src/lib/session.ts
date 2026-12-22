@@ -14,8 +14,15 @@ export async function requireMember(): Promise<Member> {
   return member;
 }
 
+/** 上司だけの画面で使う。営業担当者が開いたら、自分の日報に移る */
+export async function requireManager(): Promise<Member> {
+  const member = await requireMember();
+  if (member.role !== "manager") redirect("/my-reports");
+  return member;
+}
+
 /** 最初に開く画面。営業担当者は書くこと、上司は読むことから始まる */
-export const homeOf = (member: Member) => (member.role === "manager" ? "/reports" : "/reports/new");
+export const homeOf = (member: Member) => (member.role === "manager" ? "/today" : "/reports/new");
 
 /** 日報を見られるか。営業担当者は自分の分だけ */
 export const canRead = (member: Member, report: { member_id: string }) =>

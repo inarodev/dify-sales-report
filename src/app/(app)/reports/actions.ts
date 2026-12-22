@@ -1,9 +1,11 @@
 "use server";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import type { Check } from "@/lib/ai/results";
+import { makeHints } from "@/lib/ai/run";
 import { nowIso, today } from "@/lib/dates";
 import { getDb } from "@/lib/db/client";
-import { checkReferences, createReport, findReport, findReportIdByDate, updateReport } from "@/lib/db/queries";
+import { checkReferences, createReport, findReport, findReportIdByDate, listCustomers, updateReport } from "@/lib/db/queries";
 import { syncAfterSave } from "@/lib/dify/knowledge";
 import { type FieldErrors, fieldErrors, reportInputSchema } from "@/lib/report-input";
 import { requireMember } from "@/lib/session";
@@ -46,4 +48,21 @@ export async function saveReport(reportId: number | null, raw: unknown): Promise
   // afterの中は、画面を返したあとに動く。ナレッジへの同期を待たせないため
   after(() => syncAfterSave(db, { memberId: member.id, month: date.slice(0, 7) }));
   redirect(`/reports/${id}?saved=1`);
+}
+
+/**
+ * 提出する前に、書き忘れがないかをAIに読んでもらう（ひと声）。
+ * AIが使えないときも提出を止めないよう、失敗したら指摘なしとして返す
+ */
+export async function checkReport(raw: unknown): Promise<Check["hints"]> {
+  const member = await requireMember();
+  const parsed = reportInputSchema.safeParse(raw);
+  if (member.role !== "sales" || !parsed.success) return [];
+  const names = new Map(listCustomers(getDb()).map((c) => [c.id, c.name]));
+  try {
+    return await makeHints(parsed.data, (id) => names.get(id) ?? "不明");
+  } catch (error) {
+    console.error("ひと声を作れませんでした：", error);
+    return [];
+  }
 }

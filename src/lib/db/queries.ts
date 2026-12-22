@@ -35,9 +35,9 @@ export type Report = {
 
 // node:sqliteの結果には型が付かないので、SELECTした列に合わせてここで型を付ける。
 // 結果はプロトタイプのない特殊なオブジェクトで、そのままではClient Componentに渡せないため、普通のオブジェクトに写す
-const all = <T>(db: Db, sql: string, ...params: SQLInputValue[]) =>
+export const all = <T>(db: Db, sql: string, ...params: SQLInputValue[]) =>
   db.prepare(sql).all(...params).map((row) => ({ ...row }) as T);
-const get = <T>(db: Db, sql: string, ...params: SQLInputValue[]) => all<T>(db, sql, ...params)[0];
+export const get = <T>(db: Db, sql: string, ...params: SQLInputValue[]) => all<T>(db, sql, ...params)[0];
 
 export const listMembers = (db: Db) => all<Member>(db, "SELECT * FROM members ORDER BY role DESC, id");
 export const findMember = (db: Db, id: string) => get<Member>(db, "SELECT * FROM members WHERE id = ?", id);
