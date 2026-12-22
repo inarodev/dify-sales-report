@@ -1,0 +1,25 @@
+# pushとプルリクエストのたびに、型チェック・lint・ユニット・E2Eのテストを実行する。
+# E2EはDifyの代わりのサーバーを使うので、キーは要らない。
+# 本物のAIを使う評価（npm run eval）は、キーと無料枠の回数を使うので、手元で実行する
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
