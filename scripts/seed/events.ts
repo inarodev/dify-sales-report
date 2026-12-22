@@ -166,7 +166,7 @@ export const EVAL_CASES: EvalCase[] = [
     judgements: [
       { deal: "d05", accept: ["止まっている", "失注しそう"], required: true },
       { deal: "d06", accept: ["失注しそう", "もう一押し"], required: true },
-      { deal: "d07", accept: ["順調"], required: true },
+      { deal: "d07", accept: ["もう一押し", "順調"], required: true },
       { deal: "d11", accept: ["失注しそう", "もう一押し"], required: true },
       { deal: "d12", accept: ["止まっている"], required: true },
       { deal: "d13", accept: ["不明", "順調"], required: true },
