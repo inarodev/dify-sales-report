@@ -13,6 +13,8 @@ export const CACHE_DIR = join(import.meta.dirname, "../../data/seed/.cache");
 const MODEL = process.env.SEED_MODEL ?? "gemini-3.5-flash-lite";
 // 無料枠は1分に15回。少し余裕を持たせる
 const INTERVAL_MS = 5_000;
+/** 同時に返事を待つ数 */
+const CONCURRENCY = 6;
 
 export type RenderedActivity = { no: number; content: string; customer_said: string; next_action: string };
 export type RenderedDay = { date: string; activities: RenderedActivity[]; note: string };
@@ -60,7 +62,8 @@ function weekInput(days: DayPlan[]) {
       return {
         no: i + 1,
         type: a.type,
-        customer: c ? `${c.name}（${c.industry}、従業員${c.employees}名${c.contract ? "、既存のお客さん" : ""}）` : "なし",
+        customer: c?.name ?? "なし",
+        customer_profile: c ? `${c.industry}、従業員${c.employees}名${c.contract ? "、既存のお客さん" : ""}` : "なし",
         contact: c?.contact || "（わからない）",
         deal: deal ? `${deal.kind}：${deal.title}` : "なし",
         facts: a.facts,
@@ -106,7 +109,8 @@ async function main() {
   const targets = [...groups.entries()].filter(([key]) => (only.length > 0 ? only.includes(key) : !existsSync(cacheFile(key))));
   console.log(`${targets.length}週分を作ります（モデル：${MODEL}）`);
 
-  for (const [i, [key, days]] of targets.entries()) {
+  let done = 0;
+  const renderWeek = async ([key, days]: [string, DayPlan[]]) => {
     const member = MEMBERS.find((m) => m.id === days[0]!.member)!;
     const started = Date.now();
     const result = await generateJson<{ days: RenderedDay[] }>({
@@ -117,8 +121,32 @@ async function main() {
       thinkingLevel: "low",
     });
     writeFileSync(cacheFile(key), `${JSON.stringify(result.days, null, 2)}\n`);
-    console.log(`[${i + 1}/${targets.length}] ${key}（${member.call}）${((Date.now() - started) / 1000).toFixed(0)}秒`);
-    if (i < targets.length - 1) await new Promise((r) => setTimeout(r, INTERVAL_MS));
+    console.log(`[${++done}/${targets.length}] ${key}（${member.call}）${((Date.now() - started) / 1000).toFixed(0)}秒`);
+  };
+
+  // 返事を待つ間に次の週も頼む。頼み始める間隔はINTERVAL_MSより空けて、1分あたりの上限を守る
+  const queue = [...targets];
+  const failed: string[] = [];
+  let nextStart = Date.now();
+  const worker = async () => {
+    for (let target = queue.shift(); target; target = queue.shift()) {
+      const wait = nextStart - Date.now();
+      nextStart = Math.max(nextStart, Date.now()) + INTERVAL_MS;
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      try {
+        await renderWeek(target);
+      } catch (error) {
+        // 1週の失敗で、ほかの週まで止めない
+        failed.push(target[0]);
+        console.error(`${target[0]}：${(error as Error).message}`);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  if (failed.length > 0) {
+    console.error(`${failed.length}週分を作れませんでした。作り直すコマンド：npm run seed:generate -- ${failed.join(" ")}`);
+    process.exitCode = 1;
+    return;
   }
   console.log("できたら npm run seed:build で、チェックしてdata/seed/*.jsonにまとめます");
 }

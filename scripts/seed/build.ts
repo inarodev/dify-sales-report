@@ -2,7 +2,7 @@
 // チェックで問題が見つかったら書き出さない。その週をnpm run seed:generate -- <担当者-週>で作り直す
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkDay } from "./check.ts";
+import { checkDay, tidyDay } from "./check.ts";
 import { DEALS, type Deal } from "./deals.ts";
 import { EVAL_CASES, EVENTS, type ReportRef } from "./events.ts";
 import { cacheFile, groupByWeek, type RenderedDay } from "./generate.ts";
@@ -50,6 +50,12 @@ function main() {
     const [member] = key.split("-");
     const days = JSON.parse(readFileSync(cacheFile(key), "utf8")) as RenderedDay[];
     for (const d of days) rendered.set(`${d.date.slice(0, 10)}|${member}`, d);
+  }
+
+  for (const p of plans) {
+    const key = `${p.date}|${p.member}`;
+    const day = rendered.get(key);
+    if (day) rendered.set(key, tidyDay(p, day));
   }
 
   const problems = plans.flatMap((p) => checkDay(p, rendered.get(`${p.date}|${p.member}`)));

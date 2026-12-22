@@ -1,0 +1,17 @@
+{
+  "name": "SAMPLE CLOUD",
+  "description": "中小企業向けの業務管理クラウドを売る、架空のSaaS会社",
+  "team": "営業部 法人営業課（営業担当者6人、課長1人）",
+  "product": "SAMPLE WORKS",
+  "productDescription": "中小企業向けの業務管理クラウド。勤怠管理、申請・承認、経費精算、請求書、案件・工数管理をひとつにまとめる",
+  "competitors": [
+    {
+      "name": "ジムラク",
+      "description": "低価格の事務クラウド。1人あたり月400円から。勤怠と申請が中心"
+    },
+    {
+      "name": "ゼンカン",
+      "description": "多機能で高価格の業務管理クラウド。在庫管理まである"
+    }
+  ]
+}

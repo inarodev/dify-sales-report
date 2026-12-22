@@ -35,6 +35,22 @@ export function yenValues(text: string): number[] {
   return values;
 }
 
+/** 予定と違っても、機械的に直せるところを直す（「週次的」はGeminiがよく間違える）。指定のない顧客の発言は、AIの作り話なので消す */
+export function tidyDay(plan: DayPlan, day: RenderedDay): RenderedDay {
+  return {
+    ...day,
+    activities: day.activities.map((a, i) => ({
+      ...a,
+      content: a.content.replaceAll("週次的", "週次の"),
+      customer_said: plan.activities[i]?.said ? a.customer_said : "",
+    })),
+    note: plan.member === "m2" && plan.noteFacts.length === 0 ? "" : day.note,
+  };
+}
+
+/** 渡した情報の書き写しや、不自然な日本語 */
+const ODD_TEXT = /（[^）]*(従業員|既存のお客)[^）]*）|(新規|追加|更新)：|社内ニート|指定なし/;
+
 export function checkDay(plan: DayPlan, day: RenderedDay | undefined): string[] {
   const where = `${plan.date} ${plan.member}`;
   if (!day) return [`${where}：日報がありません`];
@@ -65,7 +81,11 @@ export function checkDay(plan: DayPlan, day: RenderedDay | undefined): string[] 
     }
   });
 
-  const noteAllowed = plan.noteFacts.join("\n");
+  const odd = [...day.activities.map((a) => a.content), day.note].join("\n").match(ODD_TEXT);
+  if (odd) problems.push(`${where}：不自然な書き方「${odd[0]}」`);
+
+  // その日の活動で聞いた話は、所感で触れてもよい
+  const noteAllowed = planned;
   for (const w of CONTROLLED_WORDS) {
     if (day.note.includes(w) && !noteAllowed.includes(w)) problems.push(`${where} 所感：予定にない「${w}」が出ている`);
   }

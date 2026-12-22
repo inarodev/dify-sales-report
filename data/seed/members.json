@@ -1,0 +1,51 @@
+[
+  {
+    "id": "m1",
+    "name": "川村 真理子",
+    "call_name": "川村",
+    "role": "sales",
+    "email": "kawamura@example.com"
+  },
+  {
+    "id": "m2",
+    "name": "北野 大輔",
+    "call_name": "北野",
+    "role": "sales",
+    "email": "kitano@example.com"
+  },
+  {
+    "id": "m3",
+    "name": "栗田 彩花",
+    "call_name": "栗田",
+    "role": "sales",
+    "email": "kurita@example.com"
+  },
+  {
+    "id": "m4",
+    "name": "小池 健一",
+    "call_name": "小池",
+    "role": "sales",
+    "email": "koike@example.com"
+  },
+  {
+    "id": "m5",
+    "name": "坂口 美穂",
+    "call_name": "坂口",
+    "role": "sales",
+    "email": "sakaguchi@example.com"
+  },
+  {
+    "id": "m6",
+    "name": "柴田 亮",
+    "call_name": "柴田",
+    "role": "sales",
+    "email": "shibata@example.com"
+  },
+  {
+    "id": "boss",
+    "name": "須藤 和也",
+    "call_name": "須藤",
+    "role": "manager",
+    "email": "sudo@example.com"
+  }
+]

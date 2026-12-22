@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkDay, yenValues } from "./check.ts";
+import { checkDay, tidyDay, yenValues } from "./check.ts";
 import { DEALS } from "./deals.ts";
 import { EVAL_CASES, EVENTS } from "./events.ts";
 import { buildSchedule, businessDays, dealAmount, isBusinessDay } from "./schedule.ts";
@@ -79,4 +79,20 @@ test("チェック：予定にない競合の名前や金額、仕込みの抜�
 test("金額の取り出し：カンマ・万の書き方をそろえる", () => {
   assert.deepEqual(yenValues("合計1,036,000円、初期費用10万円"), [1_036_000, 100_000]);
   assert.deepEqual(yenValues("年額100.8万円（10万800円）"), [1_008_000, 100_800]);
+});
+
+test("予定にない顧客の発言と、北野の所感は消す。予定にある発言は残す", () => {
+  const plans = buildSchedule();
+  const render = (p: (typeof plans)[number]) =>
+    tidyDay(p, {
+      date: p.date,
+      activities: p.activities.map((_, i) => ({ no: i + 1, content: "週次的営業会議", customer_said: "発言", next_action: "" })),
+      note: "以上。",
+    });
+  const kitano = plans.find((p) => p.date === "2026-12-18" && p.member === "m2")!;
+  const day = render(kitano);
+  assert.equal(day.note, "");
+  assert.deepEqual(day.activities.map((a) => a.customer_said), kitano.activities.map((a) => (a.said ? "発言" : "")));
+  assert.ok(day.activities.some((a) => a.customer_said) && day.activities.some((a) => !a.customer_said));
+  assert.equal(day.activities[0]!.content, "週次の営業会議");
 });
