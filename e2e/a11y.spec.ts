@@ -149,6 +149,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 667 
       test(name, async ({ page, context }) => {
         if (as) await loginAs(context, as);
         await open(page);
+        // Server Actionのあとの描き直しで、タイトルが一瞬なくなることがある。出そろってから調べる
+        await expect(page).toHaveTitle(/./);
         const { scroll, client } = await page.evaluate(() => ({
           scroll: document.documentElement.scrollWidth,
           client: document.documentElement.clientWidth,

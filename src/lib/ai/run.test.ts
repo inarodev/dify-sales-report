@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openDb } from "../db/client.ts";
+import { listCustomers } from "../db/queries.ts";
 import { resetDb } from "../db/seed.ts";
 import { confirmAssessment, findSummary, listAssessments, listClosedDeals, previousReportDate, reportRefs } from "../db/summaries.ts";
 import { median } from "../median.ts";
+import { misspelledNames } from "./names.ts";
 import { makeHints, makePrep, makeSummary } from "./run.ts";
 
 const DATE = "2026-12-18";
@@ -74,4 +76,31 @@ test("根拠のリンクの情報と、受注・失注の集計", () => {
   assert.equal(median(days), 49);
   assert.equal(median([]), null);
   assert.equal(median([3, 1, 2]), 2);
+});
+
+test("会社名の1字違いを見つける。正しい名前と、名前のない文では何も出さない", () => {
+  const names = ["サンプル歯科", "サンプル運輸", "サンプル観光バス"];
+  assert.deepEqual(misspelledNames("サンプル歯医やサンプル歯科など、サンプル観光バズも", names), ["サンプル歯医", "サンプル観光バズ"]);
+  assert.deepEqual(misspelledNames("サンプル歯科とサンプル運輸の件。見積もりを提出した", names), []);
+});
+
+test("会社名の似た組み合わせがあっても、ダミーの40社どうしを誤りと見なさない", () => {
+  const db = openDb(":memory:");
+  resetDb(db);
+  const names = listCustomers(db).map((c) => c.name);
+  assert.deepEqual(misspelledNames(names.join("、"), names), []);
+});
+
+test("会社名を誤ったまとめは作り直し、直らなければ保存しない", async () => {
+  const db = openDb(":memory:");
+  resetDb(db);
+  const answers = ["サンプル歯医で競合の話", "サンプル歯科で競合の話"];
+  await makeSummary(db, DATE, async () => ({ digest: digest(answers.shift()!), judgements: judge("失注しそう") }));
+  assert.equal(findSummary(db, DATE)!.overall, "サンプル歯科で競合の話");
+
+  let tries = 0;
+  const wrong = async () => (tries++, { digest: digest("サンプル歯車の話"), judgements: judge("失注しそう") });
+  await assert.rejects(makeSummary(db, DATE, wrong), /会社名の誤り/);
+  assert.equal(tries, 3);
+  assert.equal(findSummary(db, DATE)!.overall, "サンプル歯科で競合の話");
 });
