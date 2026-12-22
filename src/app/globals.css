@@ -1,1 +1,75 @@
 @import "tailwindcss";
+
+/*
+ * 色：前からある社内の業務ツールらしく、青みのある灰色と紺でまとめる
+ * - navy：操作の色。ink：文字。line：罫線
+ * - voice：顧客に言われたことの印。日報を流し読みするとき、最初に目に入れたい欄なので色を付ける
+ */
+@theme {
+  --color-page: #eef1f5;
+  --color-surface: #ffffff;
+  --color-ink: #1a2433;
+  --color-ink-soft: #56627a;
+  --color-line: #d5dbe5;
+  --color-line-strong: #8592a8;
+  --color-navy: #234a86;
+  --color-navy-deep: #183663;
+  --color-navy-pale: #e4ebf6;
+  --color-voice: #b7791f;
+  --color-voice-pale: #fdf5e3;
+  --color-danger: #b3261e;
+  --color-danger-pale: #fcebea;
+
+  --font-sans: var(--font-plex), "Hiragino Sans", "Yu Gothic", sans-serif;
+}
+
+html {
+  color: var(--color-ink);
+  background: var(--color-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  .field {
+    width: 100%;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 4px;
+    background: var(--color-surface);
+    padding: 0.5rem 0.625rem;
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 4px;
+    background: var(--color-surface);
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .button:hover {
+    background: var(--color-navy-pale);
+  }
+  .button-primary {
+    border-color: var(--color-navy);
+    background: var(--color-navy);
+    color: #ffffff;
+  }
+  .button-primary:hover {
+    background: var(--color-navy-deep);
+  }
+  .button:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+/* キーボードで操作したとき、どこにいるかがわかるようにする */
+:focus-visible {
+  outline: 2px solid var(--color-navy);
+  outline-offset: 2px;
+}

@@ -35,7 +35,7 @@ data/seed/.cache/
 dify/samples/
 
 # 評価の結果
-reports/
+/reports/
 
 # Playwrightの実行結果
 test-results/
