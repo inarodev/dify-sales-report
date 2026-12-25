@@ -24,7 +24,7 @@ export default async function EditReportPage({ params }: Props) {
   const report = loadOwnReport((await params).id, member);
 
   return (
-    <Container className="max-w-202">
+    <Container>
       <ReportEditor
         reportId={report.id}
         initial={toReportDraft(report)}

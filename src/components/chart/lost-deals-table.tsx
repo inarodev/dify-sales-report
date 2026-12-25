@@ -22,7 +22,7 @@ export function LostDealsTable({ deals }: { deals: ClosedDeal[] }) {
                 <th
                   key={column}
                   scope="col"
-                  className="py-2 pr-4 font-normal last:pr-0"
+                  className="py-2 pr-4 font-normal whitespace-nowrap last:pr-0"
                 >
                   {column}
                 </th>

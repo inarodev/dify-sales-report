@@ -36,11 +36,13 @@ export function LoginForm({ members }: { members: Member[] }) {
               .map(({ id, name }) => (
                 <li key={id}>
                   <Button
+                    variant="outline"
+                    size="lg"
                     type="submit"
                     name="memberId"
                     value={id}
                     disabled={isPending}
-                    className="w-full py-3"
+                    className="w-full"
                   >
                     {name}
                   </Button>

@@ -1,5 +1,5 @@
 import { Section } from "@/components/layout/section";
-import { RowCard } from "@/components/ui/card";
+import { RowCard } from "@/components/ui/row-card";
 import { TopicRow } from "@/components/ui/topic-row";
 import type { Prep } from "@/schemas/prep";
 import type { ReportRefs } from "@/types/report";
@@ -14,7 +14,7 @@ export function PrepResult({ title, items, refs }: Props) {
           {items.map((item, i) => (
             <TopicRow
               key={i}
-              variant="prep"
+              variant="info"
               kind={item.kind}
               title={item.title}
               detail={item.detail}

@@ -1,8 +1,9 @@
 import type { ComponentProps } from "react";
-import { Field } from "@/components/ui/field";
+import { FormField } from "@/components/ui/form-field";
+import { Textarea } from "@/components/ui/textarea";
 
 type Props = Omit<ComponentProps<"textarea">, "id" | "className"> &
-  Omit<ComponentProps<typeof Field>, "children">;
+  Omit<ComponentProps<typeof FormField>, "children">;
 
 export function TextareaField({
   label,
@@ -13,8 +14,8 @@ export function TextareaField({
   ...props
 }: Props) {
   return (
-    <Field {...{ label, labelVariant, isOptional, error, className }}>
-      {(control) => <textarea {...props} {...control} />}
-    </Field>
+    <FormField {...{ label, labelVariant, isOptional, error, className }}>
+      {(control) => <Textarea {...props} {...control} />}
+    </FormField>
   );
 }

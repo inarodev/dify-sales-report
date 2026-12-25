@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-const TITLE_SIZES = { base: "text-base", lg: "text-lg", xl: "text-xl" };
+const TITLE_SIZES = { base: "text-base", lg: "text-lg" };
 
 type Props = {
   id: string;
@@ -15,7 +15,7 @@ type Props = {
 export function Section({
   id,
   title,
-  titleSize = "xl",
+  titleSize = "lg",
   className,
   children,
 }: Props) {

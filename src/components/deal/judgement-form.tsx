@@ -74,7 +74,7 @@ export function JudgementForm({
           確定済み
         </p>
       ) : (
-        <Button type="submit" disabled={isPending}>
+        <Button type="submit" variant="outline" disabled={isPending}>
           {submitLabel(isPending, isConfirmed)}
         </Button>
       )}

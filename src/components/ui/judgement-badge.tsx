@@ -1,23 +1,15 @@
+import type { ComponentProps } from "react";
+import { Badge } from "@/components/ui/badge";
 import type { Judgement } from "@/lib/domain";
-import { cn } from "@/lib/utils";
 
-const COLORS: Record<Judgement, string> = {
-  失注しそう: "bg-destructive-muted text-destructive",
-  止まっている: "bg-warning-muted text-warning-foreground",
-  もう一押し: "bg-accent text-primary",
-  順調: "bg-success-muted text-success",
-  不明: "bg-muted text-muted-foreground",
+const VARIANTS: Record<Judgement, ComponentProps<typeof Badge>["variant"]> = {
+  失注しそう: "destructive",
+  止まっている: "warning",
+  もう一押し: "info",
+  順調: "success",
+  不明: "muted",
 };
 
 export function JudgementBadge({ judgement }: { judgement: Judgement }) {
-  return (
-    <span
-      className={cn(
-        "inline-block rounded-sm px-2 py-0.5 text-sm font-semibold whitespace-nowrap",
-        COLORS[judgement],
-      )}
-    >
-      {judgement}
-    </span>
-  );
+  return <Badge variant={VARIANTS[judgement]}>{judgement}</Badge>;
 }

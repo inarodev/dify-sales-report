@@ -1,16 +1,12 @@
+import { Badge } from "@/components/ui/badge";
 import { LabeledRow } from "@/components/ui/labeled-row";
 import { SourceLinks } from "@/components/ui/source-links";
-import { cn } from "@/lib/utils";
 import type { ReportRefs } from "@/types/report";
 
-const VARIANTS = {
-  concern: { labelWidth: "md", color: "text-warning-foreground" },
-  prep: { labelWidth: "sm", color: "text-primary" },
-} as const;
-
 type Props = {
-  variant: keyof typeof VARIANTS;
   kind: string;
+  /** warningは気になる点、infoは会議や1on1の準備 */
+  variant: "warning" | "info";
   title: string;
   detail: string;
   reportIds: number[];
@@ -19,20 +15,20 @@ type Props = {
 
 /** AIが挙げた話題1つ。種類と、見出し・説明・もとの日報 */
 export function TopicRow({
-  variant,
   kind,
+  variant,
   title,
   detail,
   reportIds,
   refs,
 }: Props) {
-  const { labelWidth, color } = VARIANTS[variant];
-
   return (
     <LabeledRow
-      labelWidth={labelWidth}
       label={
-        <p className={cn("text-sm font-semibold md:pt-0.5", color)}>{kind}</p>
+        // 長い種類（「複数の担当者から出ている話題」）は折り返す
+        <Badge variant={variant} className="h-auto whitespace-normal">
+          {kind}
+        </Badge>
       }
     >
       <div className="flex flex-col gap-1">

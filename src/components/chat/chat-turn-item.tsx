@@ -1,4 +1,4 @@
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { SourceLink } from "@/components/ui/source-links";
 import type { ChatTurn } from "@/types/chat";
 
@@ -24,11 +24,13 @@ function Answer({ result }: { result: ChatTurn["result"] }) {
 export function ChatTurnItem({ turn }: { turn: ChatTurn }) {
   return (
     <div className="flex flex-col gap-3 break-words whitespace-pre-wrap">
-      <p className="max-w-[85%] self-end rounded-sm bg-primary px-4 py-2 text-primary-foreground">
+      <p className="max-w-[85%] self-end rounded-xl bg-primary px-4 py-2 text-primary-foreground">
         {turn.question}
       </p>
-      <Card className="py-4">
-        <Answer result={turn.result} />
+      <Card>
+        <CardContent className="text-base">
+          <Answer result={turn.result} />
+        </CardContent>
       </Card>
     </div>
   );

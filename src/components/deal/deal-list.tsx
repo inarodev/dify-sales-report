@@ -1,7 +1,7 @@
 import { DealRow } from "@/components/deal/deal-row";
 import { PageHeading } from "@/components/layout/page-heading";
 import { Section } from "@/components/layout/section";
-import { RowCard } from "@/components/ui/card";
+import { RowCard } from "@/components/ui/row-card";
 import { DateText } from "@/components/ui/date-time";
 import { JudgementBadge } from "@/components/ui/judgement-badge";
 import { groupByJudgement } from "@/lib/judgements";
@@ -33,7 +33,6 @@ export function DealList({ date, assessments, refs }: Props) {
               <JudgementBadge judgement={judgement} /> {assessments.length}件
             </span>
           }
-          titleSize="lg"
         >
           <RowCard>
             {assessments.map((assessment) => (

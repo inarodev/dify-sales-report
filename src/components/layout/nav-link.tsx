@@ -19,9 +19,8 @@ export function NavLink({
       href={href}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "block border-b-2 border-transparent py-3 text-primary-foreground/80 hover:text-primary-foreground",
-        isActive &&
-          "border-primary-foreground font-semibold text-primary-foreground",
+        "block rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground",
+        isActive && "bg-accent text-accent-foreground hover:bg-accent",
       )}
     >
       {children}

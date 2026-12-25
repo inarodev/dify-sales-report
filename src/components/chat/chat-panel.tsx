@@ -28,6 +28,7 @@ export function ChatPanel() {
           {EXAMPLES.map((example) => (
             <li key={example}>
               <Button
+                variant="outline"
                 className="text-left font-normal"
                 onClick={() => ask(example)}
               >
@@ -57,12 +58,7 @@ export function ChatPanel() {
           onChange={(event) => setQuery(event.target.value)}
           className="grow"
         />
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={isPending}
-          className="shrink-0"
-        >
+        <Button type="submit" disabled={isPending} className="shrink-0">
           質問する
         </Button>
       </form>

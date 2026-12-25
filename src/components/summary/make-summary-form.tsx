@@ -21,7 +21,7 @@ export function MakeSummaryForm({ hasSummary }: { hasSummary: boolean }) {
     >
       <Button
         type="submit"
-        variant={hasSummary ? "outline" : "primary"}
+        variant={hasSummary ? "outline" : "default"}
         disabled={isPending}
       >
         {isPending ? "日報を読んでいます" : label}

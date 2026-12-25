@@ -58,7 +58,7 @@ export function PrepPanel({ targets }: { targets: SelectOption[] }) {
             onChange={(event) => setTarget(event.target.value)}
             className="w-64"
           />
-          <Button type="submit" variant="primary" disabled={isPending}>
+          <Button type="submit" disabled={isPending}>
             {isPending ? "日報を読んでいます" : label}
           </Button>
           {isPending && <WaitNotice />}

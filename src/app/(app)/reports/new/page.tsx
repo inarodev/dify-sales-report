@@ -15,7 +15,7 @@ export default async function NewReportPage() {
   const member = await requireSales();
 
   return (
-    <Container className="max-w-202">
+    <Container>
       <ReportEditor
         reportId={null}
         initial={{ reportDate: today(), note: "", activities: [] }}

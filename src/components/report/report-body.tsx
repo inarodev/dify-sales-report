@@ -41,7 +41,7 @@ export function ReportBody({ report }: { report: Report }) {
           >
             <Text text={activity.content} />
             {activity.customer_said && (
-              <div className="rounded-sm bg-warning-muted px-3 py-2">
+              <div className="rounded-lg bg-warning-muted px-3 py-2">
                 <p className="text-sm font-semibold text-warning-foreground">
                   顧客に言われたこと
                 </p>

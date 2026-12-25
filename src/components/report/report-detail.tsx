@@ -1,9 +1,9 @@
 import { PageHeading } from "@/components/layout/page-heading";
 import { ReportBody } from "@/components/report/report-body";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { DateText, TimeText } from "@/components/ui/date-time";
-import { Notice } from "@/components/ui/notice";
 import { TextLink } from "@/components/ui/text-link";
 import { dateOf } from "@/lib/dates";
 import type { Report } from "@/types/report";
@@ -18,7 +18,11 @@ type Props = {
 export function ReportDetail({ report, isOwn, isJustSaved, listPath }: Props) {
   return (
     <div className="flex flex-col gap-5">
-      {isJustSaved && <Notice role="status">日報を保存しました。</Notice>}
+      {isJustSaved && (
+        <Alert variant="info" role="status">
+          <AlertTitle>日報を保存しました。</AlertTitle>
+        </Alert>
+      )}
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -30,7 +34,7 @@ export function ReportDetail({ report, isOwn, isJustSaved, listPath }: Props) {
               }
             />
             {isOwn && (
-              <ButtonLink href={`/reports/${report.id}/edit`}>
+              <ButtonLink href={`/reports/${report.id}/edit`} variant="outline">
                 書き直す
               </ButtonLink>
             )}
@@ -47,7 +51,7 @@ export function ReportDetail({ report, isOwn, isJustSaved, listPath }: Props) {
             )}
           </p>
         </div>
-        <Card className="px-5 py-0">
+        <Card className="px-(--card-spacing) py-0">
           <ReportBody report={report} />
         </Card>
       </div>

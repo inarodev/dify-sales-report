@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Notice } from "@/components/ui/notice";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { ReportError } from "@/types/action-state";
 
 export function ReportErrorNotice({
@@ -10,16 +10,15 @@ export function ReportErrorNotice({
   if (!error) return null;
 
   return (
-    <Notice variant="error" role="alert" className="flex flex-wrap gap-x-3">
-      {error.message}
+    <Alert variant="destructive">
+      <AlertTitle>{error.message}</AlertTitle>
       {error.existingId && (
-        <Link
-          href={`/reports/${error.existingId}/edit`}
-          className="underline underline-offset-4"
-        >
-          その日報を書き直す
-        </Link>
+        <AlertDescription>
+          <Link href={`/reports/${error.existingId}/edit`}>
+            その日報を書き直す
+          </Link>
+        </AlertDescription>
       )}
-    </Notice>
+    </Alert>
   );
 }

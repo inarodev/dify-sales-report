@@ -1,9 +1,17 @@
 import type { ComponentProps } from "react";
-import { Field } from "@/components/ui/field";
+import { FormField } from "@/components/ui/form-field";
+import {
+  NativeSelect,
+  NativeSelectOptGroup,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import type { SelectOption, SelectOptionGroup } from "@/types/field";
 
-type Props = Omit<ComponentProps<"select">, "id" | "className" | "children"> &
-  Omit<ComponentProps<typeof Field>, "children"> & {
+type Props = Omit<
+  ComponentProps<"select">,
+  "id" | "className" | "children" | "size"
+> &
+  Omit<ComponentProps<typeof FormField>, "children"> & {
     options: SelectOption[];
     /** optionsの後ろに、見出しを付けて並べる */
     groups?: SelectOptionGroup[];
@@ -11,9 +19,9 @@ type Props = Omit<ComponentProps<"select">, "id" | "className" | "children"> &
 
 function Options({ options }: { options: SelectOption[] }) {
   return options.map(({ value, label }) => (
-    <option key={value} value={value}>
+    <NativeSelectOption key={value} value={value}>
       {label}
-    </option>
+    </NativeSelectOption>
   ));
 }
 
@@ -28,17 +36,17 @@ export function SelectField({
   ...props
 }: Props) {
   return (
-    <Field {...{ label, labelVariant, isOptional, error, className }}>
+    <FormField {...{ label, labelVariant, isOptional, error, className }}>
       {(control) => (
-        <select {...props} {...control}>
+        <NativeSelect className="w-full" {...props} {...control}>
           <Options options={options} />
           {groups.map((group) => (
-            <optgroup key={group.label} label={group.label}>
+            <NativeSelectOptGroup key={group.label} label={group.label}>
               <Options options={group.options} />
-            </optgroup>
+            </NativeSelectOptGroup>
           ))}
-        </select>
+        </NativeSelect>
       )}
-    </Field>
+    </FormField>
   );
 }

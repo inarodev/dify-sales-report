@@ -1,8 +1,9 @@
 import type { ComponentProps } from "react";
-import { Field } from "@/components/ui/field";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
 
 type Props = Omit<ComponentProps<"input">, "id" | "className"> &
-  Omit<ComponentProps<typeof Field>, "children">;
+  Omit<ComponentProps<typeof FormField>, "children">;
 
 export function TextField({
   label,
@@ -13,8 +14,8 @@ export function TextField({
   ...props
 }: Props) {
   return (
-    <Field {...{ label, labelVariant, isOptional, error, className }}>
-      {(control) => <input {...props} {...control} />}
-    </Field>
+    <FormField {...{ label, labelVariant, isOptional, error, className }}>
+      {(control) => <Input {...props} {...control} />}
+    </FormField>
   );
 }

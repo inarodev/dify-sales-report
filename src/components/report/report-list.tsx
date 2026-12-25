@@ -16,26 +16,28 @@ function ReportArticle({
   hasMemberName: boolean;
 }) {
   return (
-    <Card as="article" className="px-5 py-0">
-      <header className="flex flex-wrap items-baseline gap-x-4 border-b border-border py-2">
-        {hasMemberName && (
-          <h3 className="font-semibold">{report.member_name}</h3>
-        )}
-        <span className="text-sm text-muted-foreground">
-          <TimeText iso={report.submitted_at} />
-          提出
-        </span>
-        <span className="grow text-right text-sm">
-          <TextLink
-            href={`/reports/${report.id}`}
-            aria-label={`${formatDate(report.report_date)} ${report.member_name}の日報を開く`}
-          >
-            開く
-          </TextLink>
-        </span>
-      </header>
-      <ReportBody report={report} />
-    </Card>
+    <article>
+      <Card className="gap-0 px-(--card-spacing) py-0">
+        <header className="flex flex-wrap items-baseline gap-x-4 border-b border-border py-2">
+          {hasMemberName && (
+            <h3 className="font-semibold">{report.member_name}</h3>
+          )}
+          <span className="text-sm text-muted-foreground">
+            <TimeText iso={report.submitted_at} />
+            提出
+          </span>
+          <span className="grow text-right text-sm">
+            <TextLink
+              href={`/reports/${report.id}`}
+              aria-label={`${formatDate(report.report_date)} ${report.member_name}の日報を開く`}
+            >
+              開く
+            </TextLink>
+          </span>
+        </header>
+        <ReportBody report={report} />
+      </Card>
+    </article>
   );
 }
 
@@ -51,7 +53,6 @@ export function ReportList({ reports, hasMemberName, emptyText }: Props) {
           key={date}
           id={`reports-${date}`}
           title={<DateText date={date} />}
-          titleSize="lg"
           className="gap-2"
         >
           <ul className="flex flex-col gap-3">
