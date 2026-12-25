@@ -6,9 +6,12 @@ import { test } from "node:test";
 import { buildChatflow } from "@/dify/chatflow";
 import { toYaml } from "@/dify/graph";
 import { buildWorkflow } from "@/dify/workflow";
-import { type DslNode, dslSchema } from "@/schemas/dify-dsl";
+import {
+  type DslNode,
+  dslSchema,
+  type JsonSchemaNode,
+} from "@/schemas/dify-dsl";
 import { present } from "@/tests/support/present";
-import type { JsonSchemaNode } from "@/types/dify-dsl";
 
 const { nodes, edges } = dslSchema.parse(buildWorkflow()).workflow.graph;
 const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -51,7 +54,7 @@ function assertLatest(fileName: string, dsl: object) {
   );
 }
 
-test("dify/の2つのDSLが最新（npm run build:dify で作り直したもの）", () => {
+test("dify/の2つのDSLが最新（npm run build:difyで作り直したもの）", () => {
   assertLatest("sales-report.yml", buildWorkflow());
   assertLatest("sales-chat.yml", buildChatflow());
 });

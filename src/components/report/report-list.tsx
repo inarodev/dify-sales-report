@@ -1,3 +1,4 @@
+import { Section } from "@/components/layout/section";
 import { ReportBody } from "@/components/report/report-body";
 import { Card } from "@/components/ui/card";
 import { DateText, TimeText } from "@/components/ui/date-time";
@@ -46,10 +47,13 @@ export function ReportList({ reports, hasMemberName, emptyText }: Props) {
   return (
     <div className="flex flex-col gap-8">
       {[...days].map(([date, items]) => (
-        <section key={date} className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">
-            <DateText date={date} />
-          </h2>
+        <Section
+          key={date}
+          id={`reports-${date}`}
+          title={<DateText date={date} />}
+          titleSize="lg"
+          className="gap-2"
+        >
           <ul className="flex flex-col gap-3">
             {items.map((report) => (
               <li key={report.id}>
@@ -57,7 +61,7 @@ export function ReportList({ reports, hasMemberName, emptyText }: Props) {
               </li>
             ))}
           </ul>
-        </section>
+        </Section>
       ))}
     </div>
   );

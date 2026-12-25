@@ -38,6 +38,11 @@ export function difyConfigFromEnv(
   return config;
 }
 
+/** デモの「今日」（YYYY-MM-DD）。書かれていなければundefined */
+export function demoTodayFromEnv(env: Env = process.env): string | undefined {
+  return env.DEMO_TODAY || undefined;
+}
+
 /** 日報のナレッジのID。なければ、名前から探す */
 export function datasetIdFromEnv(env: Env = process.env): string | undefined {
   return env.DIFY_DATASET_ID || undefined;

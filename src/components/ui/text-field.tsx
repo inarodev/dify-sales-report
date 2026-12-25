@@ -1,7 +1,8 @@
 import type { ComponentProps } from "react";
-import { Field, type FieldProps } from "@/components/ui/field";
+import { Field } from "@/components/ui/field";
 
-type Props = Omit<ComponentProps<"input">, "id" | "className"> & FieldProps;
+type Props = Omit<ComponentProps<"input">, "id" | "className"> &
+  Omit<ComponentProps<typeof Field>, "children">;
 
 export function TextField({
   label,

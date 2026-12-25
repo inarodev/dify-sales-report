@@ -9,11 +9,8 @@ import {
   test,
 } from "@/tests/e2e/support/app";
 import { dumpDb } from "@/tests/e2e/support/db";
-import {
-  captureAction,
-  type CapturedAction,
-  replayAs,
-} from "@/tests/e2e/support/server-action";
+import { captureAction, replayAs } from "@/tests/e2e/support/server-action";
+import type { CapturedAction } from "@/types/e2e";
 
 // 誰が何を見て、何をできるか。画面と、画面を通さないリクエストの両方で確かめる
 

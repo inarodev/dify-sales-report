@@ -20,9 +20,9 @@ export function templateFacts(deal: Deal, step: Step): string[] {
     return [`失注。理由：${deal.lost?.detail ?? "不明"}`];
   if (step.outcome === "受注") {
     const amount = dealAmount(deal);
-    return [
-      `受注。申込書を受け取った${planText ? `（${planText}${amount ? `、合計${yen(amount)}` : ""}）` : ""}`,
-    ];
+    const total = amount ? `、合計${yen(amount)}` : "";
+    const detail = planText ? `（${planText}${total}）` : "";
+    return [`受注。申込書を受け取った${detail}`];
   }
   switch (step.type) {
     case "新規訪問":

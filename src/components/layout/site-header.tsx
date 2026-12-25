@@ -7,7 +7,8 @@ import type { Member } from "@/types/member";
 
 export function SiteHeader({ member }: { member: Member }) {
   return (
-    <header className="bg-primary-strong text-primary-foreground">
+    // フォーカスの枠は紺なので、紺の背景の上では白にする
+    <header className="bg-primary-strong text-primary-foreground **:focus-visible:outline-primary-foreground">
       <Container className="flex flex-wrap items-center gap-x-8">
         <Link href="/" className="py-3 text-lg font-semibold">
           {SITE_NAME}

@@ -25,6 +25,7 @@ export function findDateProblem(
   return {
     status: "error",
     message: "この日の日報は、もう提出しています",
+    fieldErrors: { reportDate: "ほかの日付を選んでください" },
     existingId,
   };
 }

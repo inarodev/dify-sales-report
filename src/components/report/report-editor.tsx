@@ -3,13 +3,16 @@ import { PageHeading } from "@/components/layout/page-heading";
 import { ReportForm } from "@/components/report/report-form";
 
 /** 日報を書く画面と、書き直す画面 */
-export function ReportEditor(props: ComponentProps<typeof ReportForm>) {
+export function ReportEditor({
+  reportId,
+  ...props
+}: ComponentProps<typeof ReportForm>) {
   return (
     <div className="flex flex-col gap-5">
       <PageHeading
-        title={props.reportId === null ? "日報を書く" : "日報を書き直す"}
+        title={reportId === null ? "日報を書く" : "日報を書き直す"}
       />
-      <ReportForm {...props} />
+      <ReportForm reportId={reportId} {...props} />
     </div>
   );
 }

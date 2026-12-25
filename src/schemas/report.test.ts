@@ -116,6 +116,20 @@ test("存在しない日付と、画面を通さずに送られた形の違う�
   );
 });
 
+test("日付・訪問先・商談内容のエラーは、1回でまとめて出る", () => {
+  const bad = { ...ACTIVITY, customerId: null, content: " " };
+  const errors = errorsOf({
+    reportDate: "2026-02-30",
+    note: "",
+    activities: [bad],
+  });
+  assert.deepEqual(Object.keys(errors).sort(), [
+    "activities.0.content",
+    "activities.0.customerId",
+    "reportDate",
+  ]);
+});
+
 test("エラーは、間違えた活動の番号の項目に付く", () => {
   const errors = errorsOf({
     ...REPORT,

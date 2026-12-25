@@ -1,7 +1,7 @@
 import { HorizontalBars } from "@/components/chart/horizontal-bars";
 import { Section } from "@/components/layout/section";
 import { Card } from "@/components/ui/card";
-import { daysToWinRows } from "@/lib/charts";
+import { daysToWinRows } from "@/lib/chart";
 import { median } from "@/lib/median";
 import type { ClosedDeal } from "@/types/deal";
 

@@ -10,8 +10,6 @@ import type {
 
 // ダミーデータを作るスクリプト（src/scripts/seed/）の型
 
-export type Competitor = { name: string; description: string };
-
 export type MemberId = "m1" | "m2" | "m3" | "m4" | "m5" | "m6" | "boss";
 
 export type SeedMember = {
@@ -104,14 +102,6 @@ export type DayPlan = {
 };
 
 export type ReportRef = { date: string; member: MemberId };
-
-export type PlantedEvent = {
-  id: string;
-  /** 仕様書の「仕込んでおく出来事」のどれか */
-  kind: string;
-  description: string;
-  reports: ReportRef[];
-};
 
 type ExpectedConcern = {
   id: string;

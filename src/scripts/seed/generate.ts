@@ -13,7 +13,7 @@ import { DEALS } from "@/scripts/seed/deals";
 import { buildSchedule } from "@/scripts/seed/schedule";
 import { COMPANY, CUSTOMERS, MEMBERS } from "@/scripts/seed/world";
 import { renderedWeekSchema } from "@/schemas/seed";
-import type { DayPlan, SeedMember } from "@/types/seed";
+import type { DayPlan, SeedCustomer, SeedMember } from "@/types/seed";
 
 const CACHE_DIR = join(import.meta.dirname, "../../../data/seed/.cache");
 const MODEL = process.env.SEED_MODEL ?? "gemini-3.5-flash-lite";
@@ -21,6 +21,12 @@ const MODEL = process.env.SEED_MODEL ?? "gemini-3.5-flash-lite";
 const INTERVAL_MS = 5_000;
 /** 同時に返事を待つ数 */
 const CONCURRENCY = 6;
+
+function profileOf(customer: SeedCustomer | undefined): string {
+  if (!customer) return "なし";
+  const contract = customer.contract ? "、既存のお客さん" : "";
+  return `${customer.industry}、従業員${customer.employees}名${contract}`;
+}
 
 /** Geminiに渡す1週間分の予定 */
 function weekInput(days: DayPlan[]) {
@@ -33,9 +39,7 @@ function weekInput(days: DayPlan[]) {
         no: i + 1,
         type: a.type,
         customer: c?.name ?? "なし",
-        customer_profile: c
-          ? `${c.industry}、従業員${c.employees}名${c.contract ? "、既存のお客さん" : ""}`
-          : "なし",
+        customer_profile: profileOf(c),
         contact: c?.contact || "（わからない）",
         deal: deal ? `${deal.kind}：${deal.title}` : "なし",
         facts: a.facts,
@@ -134,7 +138,7 @@ async function main() {
     return;
   }
   console.log(
-    "できたら npm run seed:build で、チェックしてdata/seed/*.jsonにまとめます",
+    "できたらnpm run seed:buildで、チェックしてdata/seed/*.jsonにまとめます",
   );
 }
 

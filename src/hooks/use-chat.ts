@@ -36,8 +36,8 @@ export function useChat() {
     addWaitingTurn(question);
     formData.set("conversationId", conversationIdOf(previous));
     const result = await callAction(() => askReportsAction(formData));
-    // 聞き直せるように、質問を入力欄に戻す
-    if (result.status === "error") setQuery(question);
+    // 聞き直せるように、質問を入力欄に戻す。待つ間に次の質問を書き始めていたら、そちらを残す
+    if (result.status === "error") setQuery((current) => current || question);
     return [...previous, { question, result }];
   }
 

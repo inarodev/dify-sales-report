@@ -1,12 +1,7 @@
 // ブラウザが送ったServer Actionのリクエストを捕まえ、別の人のCookieで送り直す
 import { expect, type Page, request } from "@playwright/test";
+import type { CapturedAction } from "@/types/e2e";
 import type { MemberId } from "@/types/seed";
-
-export type CapturedAction = {
-  url: string;
-  headers: Record<string, string>;
-  body: string;
-};
 
 /** triggerで送られるServer Actionを、サーバーに届く前に捕まえて止める */
 export async function captureAction(

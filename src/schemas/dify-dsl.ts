@@ -1,9 +1,10 @@
 import { z } from "zod";
-import type { JsonSchemaNode } from "@/types/dify-dsl";
 
 // DifyのDSLのうち、テスト（src/dify/dsl.test.ts）と評価（src/scripts/eval/）で使う項目だけを読む
 
-const jsonSchemaNodeSchema: z.ZodType<JsonSchemaNode> = z.looseObject({
+/** LLMの答えの形（JSONスキーマ） */
+const jsonSchemaNodeSchema = z.looseObject({
+  additionalProperties: z.unknown().optional(),
   type: z.string().optional(),
   required: z.array(z.string()).optional(),
   get properties() {
@@ -13,6 +14,8 @@ const jsonSchemaNodeSchema: z.ZodType<JsonSchemaNode> = z.looseObject({
     return jsonSchemaNodeSchema.optional();
   },
 });
+
+export type JsonSchemaNode = z.infer<typeof jsonSchemaNodeSchema>;
 
 const selectorSchema = z.array(z.string());
 

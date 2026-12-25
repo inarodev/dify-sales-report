@@ -10,7 +10,7 @@ const requestSchema = z.looseObject({
 });
 
 let isFailing = false;
-/** 届いた依頼の記録。テストから /__calls で見る */
+/** 届いた依頼の記録。テストから/__callsで見る */
 let calls: { path: string; body: Record<string, unknown> }[] = [];
 
 function sendEvents(res: ServerResponse, list: unknown[]) {

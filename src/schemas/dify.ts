@@ -15,9 +15,9 @@ export const workflowResultSchema = z.object({
 /** ストリーミングで届くイベントのうち、使う項目だけ */
 export const difyEventSchema = z.object({
   event: z.string(),
-  message: z.string().optional(),
-  conversation_id: z.string().optional(),
-  answer: z.string().optional(),
+  message: z.string().nullish(),
+  conversation_id: z.string().nullish(),
+  answer: z.string().nullish(),
   data: z.unknown().optional(),
 });
 export type DifyEvent = z.infer<typeof difyEventSchema>;

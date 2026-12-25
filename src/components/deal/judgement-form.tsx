@@ -16,6 +16,11 @@ const JUDGEMENT_OPTIONS = JUDGEMENTS.map((judgement) => ({
   label: judgement,
 }));
 
+function submitLabel(isPending: boolean, isConfirmed: boolean): string {
+  if (isPending) return "保存しています";
+  return isConfirmed ? "直して確定する" : "確定する";
+}
+
 /** AIの判定を確かめ、必要なら直して確定する欄。dateは、判定した日 */
 export function JudgementForm({
   assessment,
@@ -35,7 +40,6 @@ export function JudgementForm({
   const isChanged =
     judgement !== assessment.confirmed_judgement ||
     note.trim() !== (assessment.confirmed_note ?? "");
-  const label = isConfirmed ? "直して確定する" : "確定する";
 
   return (
     <form
@@ -71,7 +75,7 @@ export function JudgementForm({
         </p>
       ) : (
         <Button type="submit" disabled={isPending}>
-          {isPending ? "保存しています" : label}
+          {submitLabel(isPending, isConfirmed)}
         </Button>
       )}
       <ErrorText message={error?.message} />

@@ -14,6 +14,17 @@ test("少しずつ届いた答えをつなげ、会話の番号を取る", () =>
   });
 });
 
+test("使わないイベントの空の項目は、読み飛ばす", () => {
+  const stream =
+    eventLine({ event: "node_started", conversation_id: null, answer: null }) +
+    eventLine({ event: "message", answer: "はい", conversation_id: "c1" }) +
+    eventLine({ event: "message_end" });
+  assert.deepEqual(readAnswer(stream), {
+    answer: "はい",
+    conversationId: "c1",
+  });
+});
+
 test("エラーと、途中で切れた答えは、エラーにする", () => {
   assert.throws(
     () => readAnswer(eventLine({ event: "error", message: "混雑" })),
@@ -63,7 +74,7 @@ test("質問・会話の番号・今日の日付を送り、答えと会話の�
   const env = {
     ...process.env,
     DIFY_CHAT_API_KEY: "chat-key",
-    DIFY_API_BASE_URL: "http://dify.test/v1",
+    DIFY_API_BASE_URL: "http://dify.test/v1/",
   };
   assert.deepEqual(await askDify(QUESTION, env), {
     answer: "順調です",

@@ -46,6 +46,7 @@ export function useReportForm(reportId: number | null, initial: ReportDraft) {
   const [hints, setHints] = useState<ReportHint[] | null>(null);
   // 直した欄のエラーは、次に送るまで出さない
   const [fixedPaths, setFixedPaths] = useState<string[]>([]);
+  const [isErrorClosed, setIsErrorClosed] = useState(false);
   const [state, formAction, isPending] = useActionState(submit, INITIAL_STATE);
 
   const isAsking = reportId === null && hints === null;
@@ -77,6 +78,7 @@ export function useReportForm(reportId: number | null, initial: ReportDraft) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     setFixedPaths([]);
+    setIsErrorClosed(false);
     startTransition(() => formAction(formData));
   }
 
@@ -126,7 +128,7 @@ export function useReportForm(reportId: number | null, initial: ReportDraft) {
     const number = index + 1;
     setActivities((list) => list.filter((_, i) => i !== index));
     // エラーは「何番目か」で覚えているので、ずれないようにすべて消す
-    markFixed(Object.keys(fieldErrors));
+    setIsErrorClosed(true);
     setHints(
       (list) =>
         list
@@ -140,7 +142,10 @@ export function useReportForm(reportId: number | null, initial: ReportDraft) {
   }
 
   // 送信中に消さないと、同じエラーが続いたとき、2回目が読み上げられない
-  const lastError = state.status === "error" && !isPending ? state : undefined;
+  const lastError =
+    state.status === "error" && !isPending && !isErrorClosed
+      ? state
+      : undefined;
   const allFieldErrors = Object.entries(lastError?.fieldErrors ?? {});
   const fieldErrors = Object.fromEntries(
     allFieldErrors.filter(([path]) => !fixedPaths.includes(path)),

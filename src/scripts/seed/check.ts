@@ -46,11 +46,9 @@ export function yenValues(text: string): number[] {
   for (const m of text.matchAll(
     /(\d[\d,，.]*)万(\d[\d,，]*)?円|(\d[\d,，]*)円/g,
   )) {
-    values.push(
-      m[3] !== undefined
-        ? num(m[3])
-        : Math.round(num(m[1]) * 10_000) + (m[2] ? num(m[2]) : 0),
-    );
+    const [, man, rest, plain] = m;
+    if (plain !== undefined) values.push(num(plain));
+    else values.push(Math.round(num(man) * 10_000) + num(rest ?? "0"));
   }
   return values;
 }

@@ -140,6 +140,16 @@ export function findReportIdByDate(
   )?.id;
 }
 
+/** 日報がある、担当者と月の組。古い順 */
+export function listReportMonths(
+  db: Db,
+): { memberId: string; month: string }[] {
+  return selectAll(
+    db,
+    "SELECT DISTINCT member_id AS memberId, substr(report_date, 1, 7) AS month FROM daily_reports ORDER BY month, memberId",
+  );
+}
+
 /** 「前日分」の日付。土日や休みをとばすため、dateより前で日報がある最後の日にする */
 export function previousReportDate(db: Db, date: string): string | null {
   const row = selectOne<{ date: string | null }>(

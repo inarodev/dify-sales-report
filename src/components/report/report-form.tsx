@@ -44,51 +44,54 @@ export function ReportForm({ reportId, initial, maxDate, options }: Props) {
       className="flex flex-col gap-5"
     >
       <input type="hidden" name="report" value={JSON.stringify(form.report)} />
-      {isNew ? (
-        <TextField
-          label="日付"
-          type="date"
-          max={maxDate}
-          value={form.report.reportDate}
-          onChange={(event) => form.changeReportDate(event.target.value)}
-          error={form.fieldErrors.reportDate}
-          className="max-w-48"
-        />
-      ) : (
-        <p className="text-lg font-semibold">
-          <DateText date={form.report.reportDate} />
-        </p>
-      )}
+      {/* 送るのは押した時点の内容なので、待つ間に書き足した分が消えないよう、触れなくする */}
+      <fieldset disabled={form.isPending} className="flex flex-col gap-5">
+        {isNew ? (
+          <TextField
+            label="日付"
+            type="date"
+            max={maxDate}
+            value={form.report.reportDate}
+            onChange={(event) => form.changeReportDate(event.target.value)}
+            error={form.fieldErrors.reportDate}
+            className="max-w-48"
+          />
+        ) : (
+          <p className="text-lg font-semibold">
+            <DateText date={form.report.reportDate} />
+          </p>
+        )}
 
-      {form.activities.map(({ key, value }, index) => (
-        <ActivityFields
-          key={key}
-          index={index}
-          activity={value}
-          options={options}
-          fieldErrors={form.fieldErrors}
-          onChange={(change) => form.changeActivity(index, change)}
-          onRemove={
-            form.activities.length > 1
-              ? () => form.removeActivity(index)
-              : undefined
-          }
-        />
-      ))}
-      {form.activities.length < MAX_ACTIVITIES && (
-        <div>
-          <Button onClick={form.addActivity}>活動を足す</Button>
-        </div>
-      )}
+        {form.activities.map(({ key, value }, index) => (
+          <ActivityFields
+            key={key}
+            index={index}
+            activity={value}
+            options={options}
+            fieldErrors={form.fieldErrors}
+            onChange={(change) => form.changeActivity(index, change)}
+            onRemove={
+              form.activities.length > 1
+                ? () => form.removeActivity(index)
+                : undefined
+            }
+          />
+        ))}
+        {form.activities.length < MAX_ACTIVITIES && (
+          <div>
+            <Button onClick={form.addActivity}>活動を足す</Button>
+          </div>
+        )}
 
-      <TextareaField
-        label="所感"
-        isOptional
-        rows={3}
-        value={form.report.note}
-        onChange={(event) => form.changeNote(event.target.value)}
-        error={form.fieldErrors.note}
-      />
+        <TextareaField
+          label="所感"
+          isOptional
+          rows={3}
+          value={form.report.note}
+          onChange={(event) => form.changeNote(event.target.value)}
+          error={form.fieldErrors.note}
+        />
+      </fieldset>
 
       <HintNotice hints={form.hints} />
       <ReportErrorNotice error={form.error} />

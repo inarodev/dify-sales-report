@@ -1,6 +1,9 @@
+import "server-only";
+import { demoTodayFromEnv } from "@/config/env";
+
 /** デモの「今日」。ダミーデータが12月18日（金）までなので、その次の営業日にする */
 export function today(): string {
-  return process.env.DEMO_TODAY || "2026-12-21";
+  return demoTodayFromEnv() ?? "2026-12-21";
 }
 
 /** 日付はデモの「今日」、時刻は実際の日本時間にした、いまの日時 */

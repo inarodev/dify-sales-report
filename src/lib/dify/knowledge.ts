@@ -4,15 +4,14 @@
 import "server-only";
 import { datasetIdFromEnv } from "@/config/env";
 import { reportText } from "@/lib/ai/report-text";
+import { findDataset, knowledgeRequest } from "@/lib/dify/knowledge-api";
 import {
   deleteDocument,
-  findDataset,
-  knowledgeRequest,
   listDocuments,
   listSegments,
   setMetadata,
   writeDocument,
-} from "@/lib/dify/knowledge-api";
+} from "@/lib/dify/knowledge-documents";
 import { errorMessage } from "@/lib/error-message";
 import { findMember } from "@/queries/member";
 import { listReports } from "@/queries/report";

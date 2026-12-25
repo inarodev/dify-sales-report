@@ -1,18 +1,9 @@
 import type {
   ActivityType,
   DealKind,
-  DealPhase,
   Judgement,
   LostReason,
 } from "@/lib/domain";
-
-export type DealOption = {
-  id: string;
-  customer_id: string;
-  kind: DealKind;
-  title: string;
-  phase: DealPhase;
-};
 
 export type DealProgress = {
   id: string;

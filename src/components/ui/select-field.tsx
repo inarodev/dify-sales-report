@@ -1,15 +1,12 @@
 import type { ComponentProps } from "react";
-import { Field, type FieldProps } from "@/components/ui/field";
-
-export type SelectOption = { value: string; label: string };
-
-type OptionGroup = { label: string; options: SelectOption[] };
+import { Field } from "@/components/ui/field";
+import type { SelectOption, SelectOptionGroup } from "@/types/field";
 
 type Props = Omit<ComponentProps<"select">, "id" | "className" | "children"> &
-  FieldProps & {
+  Omit<ComponentProps<typeof Field>, "children"> & {
     options: SelectOption[];
     /** optionsの後ろに、見出しを付けて並べる */
-    groups?: OptionGroup[];
+    groups?: SelectOptionGroup[];
   };
 
 function Options({ options }: { options: SelectOption[] }) {

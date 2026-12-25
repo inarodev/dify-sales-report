@@ -1,5 +1,5 @@
 // 紹介用のスクリーンショットを撮る：画面を実際に操作し、本物のDifyの答えを載せる。
-// 実行：npm run db:reset と npm run build のあと、DIFY_DATASET_API_KEY= npm run start で起動しておき、npm run demo:capture
+// 実行：`npm run db:reset`と`npm run build`のあと、`DIFY_DATASET_API_KEY= npm run start`で起動しておき、`npm run demo:capture`
 //   一部だけ撮る：npm run demo:capture -- hint chat
 // 書き出し先：demo-output/。Difyの実行を5回使う。
 // 日報は、ひと声が出たところで止めて提出しない。ただしAIの混雑でひと声が出ないとそのまま提出されるので、
@@ -94,10 +94,10 @@ async function chat() {
   await shot("06-chat");
 }
 
-const scenes = { hint, summary, prep, charts, chat };
+const SCENES = { hint, summary, prep, charts, chat };
 const only = process.argv.slice(2);
 await Promise.all(
-  Object.entries(scenes).map(([name, run]) =>
+  Object.entries(SCENES).map(([name, run]) =>
     only.length === 0 || only.includes(name) ? run() : undefined,
   ),
 );

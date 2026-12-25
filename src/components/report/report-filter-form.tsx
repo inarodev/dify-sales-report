@@ -5,6 +5,9 @@ import type { CustomerOption } from "@/types/customer";
 import type { Member } from "@/types/member";
 import type { ReportFilter } from "@/types/report";
 
+// 年は6桁まで打ててしまうので、送る前にブラウザで止める
+const MAX_DATE = "9999-12-31";
+
 type Props = {
   filter: ReportFilter;
   members: Member[];
@@ -40,6 +43,7 @@ export function ReportFilterForm({ filter, members, customers }: Props) {
         labelVariant="muted"
         type="date"
         name="from"
+        max={MAX_DATE}
         defaultValue={filter.from}
         className="md:min-w-36 md:flex-1"
       />
@@ -48,6 +52,7 @@ export function ReportFilterForm({ filter, members, customers }: Props) {
         labelVariant="muted"
         type="date"
         name="to"
+        max={MAX_DATE}
         defaultValue={filter.to}
         className="md:min-w-36 md:flex-1"
       />

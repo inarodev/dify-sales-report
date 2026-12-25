@@ -10,10 +10,11 @@ import { makePrepAction } from "@/actions/prep";
 import { PrepResult } from "@/components/prep/prep-result";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/error-text";
-import { type SelectOption, SelectField } from "@/components/ui/select-field";
+import { SelectField } from "@/components/ui/select-field";
 import { WaitNotice } from "@/components/ui/wait-notice";
 import { callAction } from "@/lib/call-action";
 import type { PrepActionState } from "@/types/action-state";
+import type { SelectOption } from "@/types/field";
 
 /** 作った結果を対象ごとに覚え、切り替えても消えないようにする */
 type Results = Record<string, PrepActionState | undefined>;
@@ -62,7 +63,10 @@ export function PrepPanel({ targets }: { targets: SelectOption[] }) {
           </Button>
           {isPending && <WaitNotice />}
         </form>
-        {result?.status === "error" && <ErrorText message={result.message} />}
+        {/* 送信中に消さないと、同じエラーが続いたとき、2回目が読み上げられない */}
+        {result?.status === "error" && !isPending && (
+          <ErrorText message={result.message} />
+        )}
       </div>
       {result?.status === "success" && (
         <PrepResult title={title} items={result.items} refs={result.refs} />

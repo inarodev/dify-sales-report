@@ -14,7 +14,7 @@ type ControlProps = {
   "aria-describedby": string | undefined;
 };
 
-export type FieldProps = {
+type Props = {
   label: string;
   /** hiddenは、見た目でわかる入力欄。ラベルは読み上げだけにする */
   labelVariant?: keyof typeof LABEL_VARIANTS;
@@ -22,9 +22,8 @@ export type FieldProps = {
   error?: string;
   /** 欄全体の幅など、置く側が決めること */
   className?: string;
+  children: (control: ControlProps) => ReactNode;
 };
-
-type Props = FieldProps & { children: (control: ControlProps) => ReactNode };
 
 export function Field({
   label,

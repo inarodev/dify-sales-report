@@ -1,6 +1,14 @@
 // 仕込んだ出来事と、評価の正解データ（どの日のまとめで、何を拾えば正解か）。
 // 日報は「日付と担当者」で指す。日報IDはシードを作るときに決まるので、build.tsがIDを足してdata/seed/events.jsonに書き出す
-import type { EvalCase, MemberId, PlantedEvent, ReportRef } from "@/types/seed";
+import type { EvalCase, MemberId, ReportRef } from "@/types/seed";
+
+type PlantedEvent = {
+  id: string;
+  /** 仕様書の「仕込んでおく出来事」のどれか */
+  kind: string;
+  description: string;
+  reports: ReportRef[];
+};
 
 const r = (mmdd: string, member: MemberId): ReportRef => ({
   date: `2026-${mmdd}`,

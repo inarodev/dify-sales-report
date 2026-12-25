@@ -49,13 +49,18 @@ export function SummaryView({ header, summary, assessments, refs }: Props) {
 
       <Section id="judgements" title="案件の判定">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <ul className="contents">
-            {groupByJudgement(assessments).map(({ judgement, assessments }) => (
-              <li key={judgement}>
-                <JudgementBadge judgement={judgement} /> {assessments.length}件
-              </li>
-            ))}
-          </ul>
+          {assessments.length > 0 ? (
+            <ul className="contents">
+              {groupByJudgement(assessments).map((group) => (
+                <li key={group.judgement}>
+                  <JudgementBadge judgement={group.judgement} />{" "}
+                  {group.assessments.length}件
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>進行中の案件はありません。</p>
+          )}
           <TextLink href="/deals">
             案件ごとの理由を見て、判定を確定する
           </TextLink>
@@ -63,17 +68,21 @@ export function SummaryView({ header, summary, assessments, refs }: Props) {
       </Section>
 
       <Section id="members" title="担当者ごと">
-        <RowCard>
-          {summary.members.map((member) => (
-            <LabeledRow
-              key={member.name}
-              label={<h3 className="font-semibold">{member.name}</h3>}
-            >
-              <p>{member.summary}</p>
-              <SourceLinks ids={member.report_ids} refs={refs} />
-            </LabeledRow>
-          ))}
-        </RowCard>
+        {summary.members.length > 0 ? (
+          <RowCard>
+            {summary.members.map((member) => (
+              <LabeledRow
+                key={member.name}
+                label={<h3 className="font-semibold">{member.name}</h3>}
+              >
+                <p>{member.summary}</p>
+                <SourceLinks ids={member.report_ids} refs={refs} />
+              </LabeledRow>
+            ))}
+          </RowCard>
+        ) : (
+          <p>担当者ごとの要約はありません。</p>
+        )}
       </Section>
     </div>
   );

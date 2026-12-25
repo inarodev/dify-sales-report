@@ -2,13 +2,13 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-const BASE =
-  "inline-flex items-center justify-center rounded-sm border px-4 py-2 font-semibold disabled:opacity-60";
+const BOX =
+  "inline-flex items-center justify-center rounded-sm border px-4 py-2 font-semibold";
 
 const VARIANTS = {
-  primary:
-    "border-primary bg-primary text-primary-foreground hover:bg-primary-strong",
-  outline: "border-input bg-card hover:bg-accent",
+  primary: `${BOX} border-primary bg-primary text-primary-foreground hover:bg-primary-strong`,
+  outline: `${BOX} border-input bg-card hover:bg-accent`,
+  danger: "text-sm text-destructive underline underline-offset-4",
 };
 
 type Style = { variant?: keyof typeof VARIANTS };
@@ -22,7 +22,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={cn(BASE, VARIANTS[variant], className)}
+      className={cn("disabled:opacity-60", VARIANTS[variant], className)}
       {...props}
     />
   );
@@ -33,5 +33,10 @@ export function ButtonLink({
   className,
   ...props
 }: ComponentProps<typeof Link> & Style) {
-  return <Link className={cn(BASE, VARIANTS[variant], className)} {...props} />;
+  return (
+    <Link
+      className={cn("disabled:opacity-60", VARIANTS[variant], className)}
+      {...props}
+    />
+  );
 }

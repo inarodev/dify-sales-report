@@ -1,7 +1,9 @@
 // ダミーデータの舞台：架空の会社・商品・メンバー・競合・顧客。
 // 名前はすべて架空。自社と顧客には「SAMPLE」「サンプル」を付け、競合の名前は検索で同名の製品がないことを確かめた（2026-12-19）
 
-import type { Competitor, SeedCustomer, SeedMember } from "@/types/seed";
+import type { SeedCustomer, SeedMember } from "@/types/seed";
+
+type Competitor = { name: string; description: string };
 
 export const COMPANY = {
   name: "SAMPLE CLOUD",

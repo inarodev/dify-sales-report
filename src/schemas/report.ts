@@ -69,6 +69,9 @@ export const reportIdSchema = z
   .regex(/^\d{1,9}$/)
   .transform(Number);
 
+/** 保存する日報のID。新しい日報ではnull */
+export const savedReportIdSchema = z.int().positive().nullable();
+
 /** 絞り込みのフォームは、選んでいない欄も空文字で送ってくる */
 function blankToUndefined(value: unknown): unknown {
   return typeof value === "string" && value.trim() === "" ? undefined : value;

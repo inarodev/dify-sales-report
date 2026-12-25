@@ -3,7 +3,10 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Data, Selector } from "@/types/dify-dsl";
+import type { Data } from "@/types/dify-dsl";
+
+/** 変数の指し方。[ノードのID, 変数名, ...] */
+type Selector = string[];
 
 const ROOT = join(import.meta.dirname, "../..");
 
@@ -19,7 +22,7 @@ export function gemini(name: string, params: Record<string, unknown> = {}) {
 }
 
 /** 同じ名前からは毎回同じIDを作る（DSLを作り直しても差分が出ないようにするため） */
-export function stableId(name: string): string {
+function stableId(name: string): string {
   const h = createHash("sha256")
     .update(`dify-sales-report:${name}`)
     .digest("hex");
@@ -34,10 +37,9 @@ export function prompt(fileName: string): string {
 type StartVariable = {
   variable: string;
   label: string;
-  type: "file" | "text-input" | "paragraph";
+  type: "text-input" | "paragraph";
   required: boolean;
-  max_length?: number;
-  allowed_file_types?: string[];
+  max_length: number;
 };
 
 export function start(title: string, variables: StartVariable[]) {
@@ -51,26 +53,24 @@ export function start(title: string, variables: StartVariable[]) {
       type: v.type,
       required: v.required,
       hide: false,
-      max_length: v.max_length ?? (v.type === "file" ? 48 : 256),
+      max_length: v.max_length,
       options: [],
-      allowed_file_types: v.allowed_file_types ?? [],
+      allowed_file_types: [],
       allowed_file_extensions: [],
-      allowed_file_upload_methods:
-        v.type === "file" ? ["local_file", "remote_url"] : [],
+      allowed_file_upload_methods: [],
     })),
   };
 }
 
 type Condition = {
   selector: Selector;
-  operator: "is" | "in" | "contains" | "end with";
-  value: string | string[];
+  operator: "is";
+  value: string;
 };
 
 /**
  * IF/ELSE。casesは[線の名前, 条件]。条件が複数のときはどれか1つに当たれば（or）その線に進む。
- * どれにも当たらないときは"false"の線に進む。
- * ファイルの属性（種類・拡張子）は、変数を[ノード, 変数, 属性]の3つで指す
+ * どれにも当たらないときは"false"の線に進む
  */
 export function ifElse(title: string, cases: [string, Condition[]][]) {
   return {
@@ -97,7 +97,7 @@ const RETRY = { retry_enabled: true, max_retries: 3, retry_interval: 2000 };
 
 type Model = ReturnType<typeof gemini>;
 
-/** 文章を書くLLM。userには、ファイルの変数（{{#start.meeting_file#}}）を入れられる */
+/** 文章を書くLLM */
 export function llm(title: string, model: Model, system: string, user: string) {
   return {
     type: "llm",

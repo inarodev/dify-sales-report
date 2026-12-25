@@ -2,7 +2,7 @@ import { HorizontalBars } from "@/components/chart/horizontal-bars";
 import { LostDealsTable } from "@/components/chart/lost-deals-table";
 import { Section } from "@/components/layout/section";
 import { Card } from "@/components/ui/card";
-import { lostReasonRows } from "@/lib/charts";
+import { lostReasonRows } from "@/lib/chart";
 import type { ClosedDeal } from "@/types/deal";
 
 export function LostReasonsSection({ deals }: { deals: ClosedDeal[] }) {

@@ -3,6 +3,7 @@ import {
   aiCalls,
   choice,
   expect,
+  holdActions,
   loginAs,
   makeSummary,
   setDifyFailing,
@@ -311,6 +312,23 @@ test.describe("日報に質問", () => {
       "「消えてほしくない質問」への答えです",
     );
   });
+});
+
+test("質問が失敗しても、待つ間に書き始めた次の質問は消えない", async ({
+  page,
+}) => {
+  await setDifyFailing(true);
+  await page.goto("/chat");
+  const release = await holdActions(page);
+  const input = page.getByRole("textbox", { name: "質問" });
+  await input.fill("先の質問");
+  await page.getByRole("button", { name: "質問する" }).click();
+  await input.fill("次の質問");
+  release();
+  await expect(page.getByRole("log")).toContainText(
+    "質問への回答に失敗しました。",
+  );
+  await expect(input).toHaveValue("次の質問");
 });
 
 test.describe("日報の一覧", () => {

@@ -78,14 +78,15 @@ export async function generateJson<T>(
       continue;
     }
     if (res.ok) {
-      const json = geminiResponseSchema.parse(await res.json());
+      const raw: unknown = await res.json();
+      const json = geminiResponseSchema.parse(raw);
       const text = (json.candidates?.[0]?.content?.parts ?? [])
         .filter((p) => !p.thought)
         .map((p) => p.text ?? "")
         .join("");
       if (!text)
         throw new Error(
-          `Geminiの答えが空でした：${JSON.stringify(json).slice(0, 300)}`,
+          `Geminiの答えが空でした：${JSON.stringify(raw).slice(0, 300)}`,
         );
       return opts.output.parse(JSON.parse(text));
     }

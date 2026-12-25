@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
@@ -42,14 +43,13 @@ export function ActivityFields({
             {title}
           </p>
           {onRemove && (
-            <button
-              type="button"
+            <Button
+              variant="danger"
               aria-label={`${title}を消す`}
-              className="text-sm text-destructive underline underline-offset-4"
               onClick={onRemove}
             >
               消す
-            </button>
+            </Button>
           )}
         </div>
         <div className="grid gap-4 md:grid-cols-3">

@@ -5,6 +5,7 @@ import {
   type Page,
   test as base,
 } from "@playwright/test";
+import { z } from "zod";
 import { resetE2eDb } from "@/tests/e2e/support/db";
 import type { MemberId } from "@/types/seed";
 
@@ -19,18 +20,21 @@ export async function setDifyFailing(failing: boolean) {
   expect(res.ok).toBe(true);
 }
 
-type Call = {
-  path: string;
-  body: {
-    query?: string;
-    conversation_id?: string;
-    inputs?: Record<string, string>;
-  };
-};
+const callsSchema = z.array(
+  z.object({
+    path: z.string(),
+    body: z.object({
+      query: z.string().optional(),
+      conversation_id: z.string().optional(),
+      inputs: z.record(z.string(), z.string()).optional(),
+    }),
+  }),
+);
 
 /** Difyに届いた、AIへの依頼。保存のあとに裏で動くナレッジの同期は除く */
-export async function aiCalls(): Promise<Call[]> {
-  const calls: Call[] = await (await fetch(`${FAKE_DIFY_URL}/__calls`)).json();
+export async function aiCalls() {
+  const res = await fetch(`${FAKE_DIFY_URL}/__calls`);
+  const calls = callsSchema.parse(await res.json());
   return calls.filter(
     (c) => c.path === "/workflows/run" || c.path === "/chat-messages",
   );
@@ -53,6 +57,16 @@ export async function loginAs(context: BrowserContext, id: MemberId) {
   await context.addCookies([
     { name: "demo_member", value: id, url: "http://localhost:3210" },
   ]);
+}
+
+/** 画面から送るServer Actionを、返した関数を呼ぶまで止めておく */
+export async function holdActions(page: Page): Promise<() => void> {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  await page.route("**/*", async (route) => {
+    if (route.request().method() === "POST") await promise;
+    await route.fallback();
+  });
+  return resolve;
 }
 
 /** 入力欄。見出しに「なくてもよい」やエラーが続くので、先頭で探す */

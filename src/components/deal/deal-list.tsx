@@ -1,5 +1,6 @@
 import { DealRow } from "@/components/deal/deal-row";
 import { PageHeading } from "@/components/layout/page-heading";
+import { Section } from "@/components/layout/section";
 import { RowCard } from "@/components/ui/card";
 import { DateText } from "@/components/ui/date-time";
 import { JudgementBadge } from "@/components/ui/judgement-badge";
@@ -22,11 +23,18 @@ export function DealList({ date, assessments, refs }: Props) {
           {confirmedCount}件）。
         </p>
       </PageHeading>
+      {assessments.length === 0 && <p>進行中の案件はありません。</p>}
       {groupByJudgement(assessments).map(({ judgement, assessments }) => (
-        <section key={judgement} className="flex flex-col gap-3">
-          <h2 className="flex items-center gap-3 text-lg font-semibold">
-            <JudgementBadge judgement={judgement} /> {assessments.length}件
-          </h2>
+        <Section
+          key={judgement}
+          id={`deals-${judgement}`}
+          title={
+            <span className="flex items-center gap-3">
+              <JudgementBadge judgement={judgement} /> {assessments.length}件
+            </span>
+          }
+          titleSize="lg"
+        >
           <RowCard>
             {assessments.map((assessment) => (
               <DealRow
@@ -37,7 +45,7 @@ export function DealList({ date, assessments, refs }: Props) {
               />
             ))}
           </RowCard>
-        </section>
+        </Section>
       ))}
     </div>
   );

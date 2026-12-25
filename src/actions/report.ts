@@ -14,7 +14,7 @@ import { nowIso } from "@/lib/today";
 import { fieldErrorsOf } from "@/lib/zod-errors";
 import { listCustomers } from "@/queries/customer";
 import { findReport } from "@/queries/report";
-import { reportFormSchema } from "@/schemas/report";
+import { reportFormSchema, savedReportIdSchema } from "@/schemas/report";
 import type {
   CheckReportActionState,
   ReportError,
@@ -62,14 +62,15 @@ export async function saveReportAction(
   const referenceProblem = findReferenceProblem(db, member.id, input);
   if (referenceProblem) return { status: "error", message: referenceProblem };
 
-  if (reportId === null) {
+  const parsedId = savedReportIdSchema.safeParse(reportId);
+  if (parsedId.data === null) {
     const dateProblem = findDateProblem(db, member.id, input);
     if (dateProblem) return dateProblem;
     const id = createReport(db, member.id, input, nowIso());
     return finishSaving(db, member, { id, date: input.reportDate });
   }
 
-  const report = findReport(db, Number(reportId));
+  const report = parsedId.data ? findReport(db, parsedId.data) : undefined;
   if (report?.member_id !== member.id) {
     return { status: "error", message: "日報が見つかりません" };
   }

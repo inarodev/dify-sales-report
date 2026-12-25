@@ -1,17 +1,9 @@
-// DifyのナレッジAPIの呼び出し
+// DifyのナレッジAPIのうち、ナレッジ全体の呼び出し
 import "server-only";
 import { z } from "zod";
 import { findDifyConfig } from "@/config/env";
-import { REPORT_SEPARATOR } from "@/lib/ai/report-text";
 import { type DifyError, difyRequest } from "@/lib/dify/client";
-import {
-  createdSchema,
-  indexingStatusSchema,
-  metadataSchema,
-  namedSchema,
-  segmentSchema,
-  writtenDocumentSchema,
-} from "@/schemas/dify";
+import { createdSchema, metadataSchema, namedSchema } from "@/schemas/dify";
 import type { DifyRequest } from "@/types/dify";
 
 const DATASET_NAME = "営業日報";
@@ -20,7 +12,6 @@ export const EMBEDDING = {
   provider: "langgenius/gemini/google",
   model: "gemini-embedding-001",
 };
-const METADATA_FIELDS = ["member", "month"] as const;
 const RETRY_WAITS_MS = [10_000, 30_000, 60_000];
 
 /** 無料プランの1分あたりの上限（403）や、索引の作成中（400）は、待てば通る */
@@ -42,7 +33,8 @@ export function knowledgeRequest(
   return difyRequest(config, { retryWaitsMs: RETRY_WAITS_MS, shouldRetry });
 }
 
-async function listAll<T>(
+/** ページに分かれた一覧を、最後まで取る */
+export async function listAll<T>(
   request: DifyRequest,
   itemSchema: z.ZodType<T>,
   path: string,
@@ -78,7 +70,7 @@ export async function findDataset(
   if (found) return found.id;
   if (!canCreate) {
     throw new Error(
-      `Difyにナレッジ「${DATASET_NAME}」がありません（npm run knowledge:sync で作れます）`,
+      `Difyにナレッジ「${DATASET_NAME}」がありません（npm run knowledge:syncで作れます）`,
     );
   }
 
@@ -110,131 +102,10 @@ export async function findDataset(
   return created.id;
 }
 
-export async function listDocuments(request: DifyRequest, datasetId: string) {
-  return listAll(request, namedSchema, `/datasets/${datasetId}/documents`);
-}
-
-export async function listSegments(
-  request: DifyRequest,
-  datasetId: string,
-  documentId: string,
-) {
-  return listAll(
-    request,
-    segmentSchema,
-    `/datasets/${datasetId}/documents/${documentId}/segments`,
-  );
-}
-
-export async function deleteDocument(
-  request: DifyRequest,
-  datasetId: string,
-  documentId: string,
-) {
-  await request(
-    z.unknown(),
-    "DELETE",
-    `/datasets/${datasetId}/documents/${documentId}`,
-  );
-}
-
 export async function listMetadataFields(
   request: DifyRequest,
   datasetId: string,
 ) {
   const path = `/datasets/${datasetId}/metadata`;
   return (await request(metadataSchema, "GET", path)).doc_metadata;
-}
-
-type Metadata = Record<(typeof METADATA_FIELDS)[number], string>;
-
-/** ドキュメントに担当者と月を付ける。チャットで「先月の川村さん」などと絞り込むため */
-export async function setMetadata(
-  request: DifyRequest,
-  datasetId: string,
-  documentId: string,
-  values: Metadata,
-) {
-  const fields = await listMetadataFields(request, datasetId);
-  const metadataList = [];
-  for (const name of METADATA_FIELDS) {
-    const field =
-      fields.find((f) => f.name === name) ??
-      (await request(createdSchema, "POST", `/datasets/${datasetId}/metadata`, {
-        type: "string",
-        name,
-      }));
-    metadataList.push({ id: field.id, name, value: values[name] });
-  }
-  await request(
-    z.unknown(),
-    "POST",
-    `/datasets/${datasetId}/documents/metadata`,
-    {
-      operation_data: [
-        { document_id: documentId, metadata_list: metadataList },
-      ],
-    },
-  );
-}
-
-type DocumentContent = {
-  /** あれば、そのドキュメントの中身を丸ごと差し替える */
-  documentId?: string;
-  name: string;
-  chunks: string[];
-  /** 索引ができたかを見に行く間隔 */
-  pollMs: number;
-};
-
-export async function writeDocument(
-  request: DifyRequest,
-  datasetId: string,
-  { documentId, name, chunks, pollMs }: DocumentContent,
-): Promise<string> {
-  const path = documentId
-    ? `documents/${documentId}/update-by-text`
-    : "document/create-by-text";
-  const { batch, document } = await request(
-    writtenDocumentSchema,
-    "POST",
-    `/datasets/${datasetId}/${path}`,
-    {
-      name,
-      text: chunks.join(`\n${REPORT_SEPARATOR}\n`),
-      ...(!documentId && { indexing_technique: "high_quality" }),
-      doc_form: "text_model",
-      doc_language: "Japanese",
-      process_rule: {
-        mode: "custom",
-        rules: {
-          pre_processing_rules: [
-            { id: "remove_extra_spaces", enabled: false },
-            { id: "remove_urls_emails", enabled: false },
-          ],
-          // 日報1件が途中で切れないよう、長さの上限を大きくする
-          segmentation: {
-            separator: REPORT_SEPARATOR,
-            max_tokens: 4000,
-            chunk_overlap: 0,
-          },
-        },
-      },
-    },
-  );
-  // 索引の作成は裏で進むので、終わるまで見に行く
-  for (let i = 0; i < 60; i++) {
-    const { data } = await request(
-      indexingStatusSchema,
-      "GET",
-      `/datasets/${datasetId}/documents/${batch}/indexing-status`,
-    );
-    const status = data.at(0);
-    if (status?.indexing_status === "completed") return document.id;
-    if (status?.indexing_status === "error") {
-      throw new Error(`「${name}」の索引を作れませんでした：${status.error}`);
-    }
-    await new Promise((r) => setTimeout(r, pollMs));
-  }
-  throw new Error(`「${name}」の索引の作成が終わりません`);
 }

@@ -1,6 +1,6 @@
 // 案件と、その流れ（日付ごとの活動）。日報の骨組みになる。
 // 仕込んだ出来事（events.ts）に関わる活動は、facts・said・noteで中身を決めておく。
-// それ以外の活動は、種類ごとの決まった中身（schedule.ts）から、Geminiが担当者のくせで文章にする
+// それ以外の活動は、種類ごとの決まった中身（templates.ts）から、Geminiが担当者のくせで文章にする
 import type { ActivityType } from "@/lib/domain";
 import type { Deal, Step } from "@/types/seed";
 
@@ -488,7 +488,7 @@ export const DEALS: Deal[] = [
       s("12-08", "条件交渉", {
         said: "前向きに考えている。年明けの役員会にかける",
       }),
-      // 仕込み：愚痴の中に、先方の担当者の異動が埋もれる（所感はschedule.tsのNOTES）
+      // 仕込み：愚痴の中に、先方の担当者の異動が埋もれる（所感はplanted.tsのNOTES）
       s("12-18", "条件交渉", {
         facts: ["役員会に出す資料の打ち合わせ"],
         next: "役員会の資料の案を送る",

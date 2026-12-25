@@ -1,13 +1,17 @@
 import "server-only";
+import type { DealKind, DealPhase } from "@/lib/domain";
 import { selectAll } from "@/lib/db/rows";
 import { evidenceSchema } from "@/schemas/fields";
 import type { Db } from "@/types/db";
-import type {
-  Assessment,
-  ClosedDeal,
-  DealOption,
-  DealProgress,
-} from "@/types/deal";
+import type { Assessment, ClosedDeal, DealProgress } from "@/types/deal";
+
+type DealOption = {
+  id: string;
+  customer_id: string;
+  kind: DealKind;
+  title: string;
+  phase: DealPhase;
+};
 
 export function listDealsOf(db: Db, memberId: string): DealOption[] {
   return selectAll(

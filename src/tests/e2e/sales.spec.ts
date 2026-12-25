@@ -5,6 +5,7 @@ import {
   expect,
   field,
   fillReport,
+  holdActions,
   loginAs,
   test,
 } from "@/tests/e2e/support/app";
@@ -132,6 +133,10 @@ test("同じ日の日報は2つ出せず、書き直しの画面に移れる", a
       .getByRole("alert")
       .filter({ hasText: "この日の日報は、もう提出しています" }),
   ).toBeVisible();
+  await expect(page.getByLabel(/^日付/)).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
   // 書いた内容は消えない
   await expect(field(page, "商談内容")).toHaveValue("条件を確認した。");
   await page.getByRole("link", { name: "その日報を書き直す" }).click();
@@ -247,4 +252,40 @@ test("ひと声のあと、指摘された活動を書き直すと印が付き�
   await page.getByRole("button", { name: "活動を足す" }).click();
   await page.getByRole("button", { name: "活動1を消す" }).click();
   await expect(hint).toBeHidden();
+});
+
+test("AIが読んでいる間は書き足せない（古い内容だけが保存され、書き足しが消えるのを防ぐ）", async ({
+  page,
+}) => {
+  await page.goto("/reports/new");
+  await fillReport(page, { nextAction: "見積もりを送る" });
+  const release = await holdActions(page);
+  await submit(page).click();
+  await expect(
+    page.getByRole("button", { name: "AIが読んでいます" }),
+  ).toBeDisabled();
+  await expect(field(page, "商談内容")).toBeDisabled();
+  release();
+  await expect(saved(page)).toBeVisible();
+});
+
+test("日付を変えると重複のエラーが消え、活動を消すと残りのエラーも消える", async ({
+  page,
+}) => {
+  await page.goto("/reports/new");
+  await page.getByLabel(/^日付/).fill("2026-12-18");
+  await fillReport(page);
+  await submit(page).click();
+  const alert = page.getByText("この日の日報は、もう提出しています");
+  await expect(alert).toBeVisible();
+  await page.getByLabel(/^日付/).fill("2026-12-21");
+  await expect(alert).toBeHidden();
+
+  await page.getByRole("button", { name: "活動を足す" }).click();
+  await submit(page).click();
+  const error = page.getByText("商談内容を入れてください");
+  await expect(error).toBeVisible();
+  await page.getByRole("button", { name: "活動2を消す" }).click();
+  await expect(error).toBeHidden();
+  await expect(page.getByText("入力を確かめてください")).toBeHidden();
 });

@@ -1,4 +1,5 @@
 import type { ActivityType, DealKind } from "@/lib/domain";
+import type { SelectOptionGroup } from "@/types/field";
 
 export type Activity = {
   seq: number;
@@ -70,10 +71,8 @@ export type ReportHint = {
   isEdited: boolean;
 };
 
-type FormOption = { value: string; label: string };
-
 /** 日報の入力で選べるもの */
 export type ReportFormOptions = {
-  customerGroups: { label: string; options: FormOption[] }[];
+  customerGroups: SelectOptionGroup[];
   deals: { id: string; customerId: string; label: string }[];
 };
