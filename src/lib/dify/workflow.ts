@@ -1,5 +1,5 @@
 // Difyのワークフロー「営業日報AIまとめ」を動かす（サーバー側だけで使う）
-import { parseEvents, postStream } from "./stream.ts";
+import { parseEvents, postStream } from "@/lib/dify/stream";
 
 /** ストリーミングの返事から、最後の結果を取り出す */
 export function readOutputs(stream: string): Record<string, unknown> {

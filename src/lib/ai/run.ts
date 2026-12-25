@@ -1,13 +1,13 @@
 // 日報をDifyに渡し、答えを確かめて返す。画面のServer Actionから呼ぶ
-import { nowIso } from "../dates.ts";
-import type { Db } from "../db/client.ts";
-import { listCustomers } from "../db/queries.ts";
-import { saveSummary } from "../db/summaries.ts";
-import { runWorkflow } from "../dify/workflow.ts";
-import type { ReportInput } from "../report-input.ts";
-import { checkInput, prepInput, summaryInput } from "./inputs.ts";
-import { misspelledNames } from "./names.ts";
-import { type Check, checkSchema, cleanDigest, cleanJudgements, cleanPrep, digestSchema, judgementsSchema, type Prep, prepSchema } from "./results.ts";
+import { nowIso } from "@/lib/dates";
+import type { Db } from "@/lib/db/client";
+import { listCustomers } from "@/lib/db/queries";
+import { saveSummary } from "@/lib/db/summaries";
+import { runWorkflow } from "@/lib/dify/workflow";
+import type { ReportInput } from "@/lib/report-input";
+import { checkInput, prepInput, summaryInput } from "@/lib/ai/inputs";
+import { misspelledNames } from "@/lib/ai/names";
+import { type Check, checkSchema, cleanDigest, cleanJudgements, cleanPrep, digestSchema, judgementsSchema, type Prep, prepSchema } from "@/lib/ai/results";
 
 type Run = typeof runWorkflow;
 

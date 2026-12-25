@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openDb } from "../db/client.ts";
-import { resetDb } from "../db/seed.ts";
-import { checkInput, mentionsIn, prepInput, rivalsText, summaryInput } from "./inputs.ts";
-import { cleanDigest, cleanJudgements, cleanPrep } from "./results.ts";
+import { openDb } from "@/lib/db/client";
+import { resetDb } from "@/lib/db/seed";
+import { checkInput, mentionsIn, prepInput, rivalsText, summaryInput } from "@/lib/ai/inputs";
+import { cleanDigest, cleanJudgements, cleanPrep } from "@/lib/ai/results";
 
 const db = openDb(":memory:");
 resetDb(db);

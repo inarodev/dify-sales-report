@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addDays, formatDate, formatShort, isYmd, nowIso } from "./dates.ts";
+import { addDays, formatDate, formatShort, isYmd, nowIso } from "@/lib/dates";
 
 test("実在する日付だけを通す。うるう年は年ごとに見分ける", () => {
   for (const ok of ["2026-12-31", "2028-02-29", "2000-02-29"]) assert.equal(isYmd(ok), true, ok);

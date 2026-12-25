@@ -1,5 +1,5 @@
 // Difyのチャットフロー「営業日報チャット」に質問する（サーバー側だけで使う）
-import { parseEvents, postStream } from "./stream.ts";
+import { parseEvents, postStream } from "@/lib/dify/stream";
 
 export type ChatReply = { answer: string; conversationId: string };
 

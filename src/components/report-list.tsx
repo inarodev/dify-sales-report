@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatDate, formatTime } from "@/lib/dates";
 import type { Report } from "@/lib/db/queries";
-import { ReportBody } from "./report-view";
+import { ReportBody } from "@/components/report-view";
 
 /** 日付ごとに区切った日報の一覧 */
 export function ReportList({ reports, showMember }: { reports: Report[]; showMember: boolean }) {

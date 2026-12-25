@@ -1,5 +1,5 @@
 // Difyのストリーミングの返事を受け取る。まとめて受け取る形（blocking）は、長くかかると途中で切られるので使わない
-import { DifyError } from "./client.ts";
+import { DifyError } from "@/lib/dify/client";
 
 export type StreamEvent = { event: string; [key: string]: unknown };
 

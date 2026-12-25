@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openDb } from "./db/client.ts";
-import { resetDb } from "./db/seed.ts";
-import { findSummary, saveSummary } from "./db/summaries.ts";
-import { buildMail, mailReady, mailSummary } from "./mail.ts";
+import { openDb } from "@/lib/db/client";
+import { resetDb } from "@/lib/db/seed";
+import { findSummary, saveSummary } from "@/lib/db/summaries";
+import { buildMail, mailReady, mailSummary } from "@/lib/mail";
 
 const DATE = "2026-12-18";
 const NOW = "2026-12-21T09:00:00+09:00";

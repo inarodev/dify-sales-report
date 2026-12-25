@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans_JP } from "next/font/google";
-import "./globals.css";
+import "@/app/globals.css";
 
 // subsetsのlatinは、最初に読み込んでおく英数字の分。日本語は使う文字の範囲だけを読み込む
 const plex = IBM_Plex_Sans_JP({

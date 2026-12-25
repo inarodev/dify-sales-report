@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseReportQuery, reportListHref } from "./search-params.ts";
+import { parseReportQuery, reportListHref } from "@/lib/search-params";
 
 test("URLから絞り込みを読み、おかしな値は無視する", () => {
   const { filter, page } = parseReportQuery({ member: "m1", from: "2026-13-01", to: "2026-12-18", q: " ", customer: ["a", "b"], page: "-1" });

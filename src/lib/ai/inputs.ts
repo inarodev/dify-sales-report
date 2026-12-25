@@ -1,11 +1,11 @@
 // DBの日報と案件を、AIに渡す文章にする
-import { addDays, formatDate } from "../dates.ts";
-import type { Db } from "../db/client.ts";
-import { RIVALS } from "../domain.ts";
-import { type DealProgress, listDealProgress, listMembers, listReports, type Report } from "../db/queries.ts";
-import { reportChunk } from "../dify/knowledge.ts";
-import type { ReportInput } from "../report-input.ts";
-import type { Digest } from "./results.ts";
+import { addDays, formatDate } from "@/lib/dates";
+import type { Db } from "@/lib/db/client";
+import { RIVALS } from "@/lib/domain";
+import { type DealProgress, listDealProgress, listMembers, listReports, type Report } from "@/lib/db/queries";
+import { reportChunk } from "@/lib/dify/knowledge";
+import type { ReportInput } from "@/lib/report-input";
+import type { Digest } from "@/lib/ai/results";
 
 /** 同じ話題が続いているか、止まっているかを見るために渡す、前の日報の日数 */
 const RECENT_DAYS = 14;

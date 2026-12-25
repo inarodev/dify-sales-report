@@ -5,7 +5,7 @@ const PORT = 3210;
 const FAKE_DIFY_PORT = 3211;
 
 export default defineConfig({
-  testDir: "e2e",
+  testDir: "src/tests/e2e",
   // 同じDBを使うので、1つずつ順番に動かす
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
@@ -13,9 +13,9 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure", locale: "ja-JP" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
-    { command: "node e2e/support/fake-dify.ts", url: `http://localhost:${FAKE_DIFY_PORT}/__health`, env: { FAKE_DIFY_PORT: String(FAKE_DIFY_PORT) } },
+    { command: "node src/tests/e2e/support/fake-dify.ts", url: `http://localhost:${FAKE_DIFY_PORT}/__health`, env: { FAKE_DIFY_PORT: String(FAKE_DIFY_PORT) } },
     {
-      command: "node e2e/support/start-app.ts",
+      command: "node --import ./src/scripts/module-hooks.ts src/tests/e2e/support/start-app.ts",
       url: `http://localhost:${PORT}/login`,
       timeout: 120_000,
       // ここに書いた値は.env.localより優先される。本物のDifyやメールにつながらないよう、すべて置き換える

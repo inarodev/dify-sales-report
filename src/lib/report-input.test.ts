@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ACTIVITY_TYPES } from "./domain.ts";
-import { type ActivityInput, fieldErrors, reportInputSchema } from "./report-input.ts";
+import { ACTIVITY_TYPES } from "@/lib/domain";
+import { type ActivityInput, fieldErrors, reportInputSchema } from "@/lib/report-input";
 
 const activity: ActivityInput = { activityType: "デモ", customerId: "c01", dealId: null, content: "説明した", customerSaid: "", nextAction: "" };
 const report = { reportDate: "2026-12-21", note: "", activities: [activity] };

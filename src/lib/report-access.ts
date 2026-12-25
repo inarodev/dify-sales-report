@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { getDb } from "./db/client";
-import { findReport, type Member, type Report } from "./db/queries";
-import { canRead } from "./session";
+import { getDb } from "@/lib/db/client";
+import { findReport, type Member, type Report } from "@/lib/db/queries";
+import { canRead } from "@/lib/session";
 
 /** URLのIDから日報を取る。ないときと、見てはいけないときは「見つかりません」にする */
 export function loadReport(id: string, member: Member): Report {

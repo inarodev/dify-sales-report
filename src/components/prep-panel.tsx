@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { type PrepResult, prepareMeeting } from "@/app/(app)/manager-actions";
-import { SourceLinks } from "./source-links";
+import { SourceLinks } from "@/components/source-links";
 
 type Target = { id: string; label: string };
 

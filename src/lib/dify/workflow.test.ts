@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readOutputs, runWorkflow } from "./workflow.ts";
+import { readOutputs, runWorkflow } from "@/lib/dify/workflow";
 
 const line = (event: unknown) => `data: ${JSON.stringify(event)}\n\n`;
 

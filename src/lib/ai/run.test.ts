@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openDb } from "../db/client.ts";
-import { listCustomers } from "../db/queries.ts";
-import { resetDb } from "../db/seed.ts";
-import { confirmAssessment, findSummary, listAssessments, listClosedDeals, previousReportDate, reportRefs } from "../db/summaries.ts";
-import { median } from "../median.ts";
-import { misspelledNames } from "./names.ts";
-import { makeHints, makePrep, makeSummary } from "./run.ts";
+import { openDb } from "@/lib/db/client";
+import { listCustomers } from "@/lib/db/queries";
+import { resetDb } from "@/lib/db/seed";
+import { confirmAssessment, findSummary, listAssessments, listClosedDeals, previousReportDate, reportRefs } from "@/lib/db/summaries";
+import { median } from "@/lib/median";
+import { misspelledNames } from "@/lib/ai/names";
+import { makeHints, makePrep, makeSummary } from "@/lib/ai/run";
 
 const DATE = "2026-12-18";
 const digest = (overall: string) => ({

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { askDify, readAnswer, splitCitations } from "./chat.ts";
+import { askDify, readAnswer, splitCitations } from "@/lib/dify/chat";
 
 const line = (event: unknown) => `data: ${JSON.stringify(event)}\n\n`;
 

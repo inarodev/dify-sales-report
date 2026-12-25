@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { askReports, type ChatResult } from "@/app/(app)/manager-actions";
-import { SourceLink } from "./source-links";
+import { SourceLink } from "@/components/source-links";
 
 type Turn = { question: string; result: ChatResult | null };
 

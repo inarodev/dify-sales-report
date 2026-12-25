@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { isYmd } from "./dates.ts";
-import { ACTIVITY_TYPES, type ActivityType } from "./domain.ts";
+import { isYmd } from "@/lib/dates";
+import { ACTIVITY_TYPES, type ActivityType } from "@/lib/domain";
 
 /** 訪問先がなくてもよい活動 */
 const NO_CUSTOMER_TYPES: readonly ActivityType[] = ["テレアポ", "社内作業", "その他"];

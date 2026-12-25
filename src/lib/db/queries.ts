@@ -1,8 +1,8 @@
 // 画面とスクリプトから使う、DBの読み書き。dbを引数で受け取り、テストではメモリ上のDBを渡す
 import type { SQLInputValue } from "node:sqlite";
-import type { ActivityType, DealKind, DealPhase } from "../domain.ts";
-import type { ReportInput } from "../report-input.ts";
-import { type Db, transaction } from "./client.ts";
+import type { ActivityType, DealKind, DealPhase } from "@/lib/domain";
+import type { ReportInput } from "@/lib/report-input";
+import { type Db, transaction } from "@/lib/db/client";
 
 export type Member = { id: string; name: string; call_name: string; role: "sales" | "manager"; email: string };
 

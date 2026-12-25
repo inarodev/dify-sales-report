@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
-import { DifyError, difyRequest } from "./client.ts";
+import { DifyError, difyRequest } from "@/lib/dify/client";
 
 /** fetchを差し替え、渡した返事を順に返す。最後の返事は繰り返す */
 function fakeFetch(t: TestContext, ...replies: [status: number, body: string][]) {

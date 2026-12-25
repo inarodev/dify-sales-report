@@ -1,9 +1,9 @@
 // 日報をDifyのナレッジに同期する。
 // ドキュメントは「担当者×月」で1つ、日報1件が1チャンク（無料プランはドキュメントが50件までのため）。
 // どこまで登録したかはDBに持たず、ナレッジの中身と毎回見比べて、違うところだけを直す
-import { type Db } from "../db/client.ts";
-import { listMembers, listReports, type Report } from "../db/queries.ts";
-import { type DifyError, difyRequest, type DifyRequest } from "./client.ts";
+import { type Db } from "@/lib/db/client";
+import { listMembers, listReports, type Report } from "@/lib/db/queries";
+import { type DifyError, difyRequest, type DifyRequest } from "@/lib/dify/client";
 
 export const DATASET_NAME = "営業日報";
 const EMBEDDING = { provider: "langgenius/gemini/google", model: "gemini-embedding-001" };

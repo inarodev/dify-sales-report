@@ -1,8 +1,8 @@
 // 毎朝のまとめと、案件の判定の読み書き
-import type { Digest, Judgements } from "../ai/results.ts";
-import type { DealKind, Judgement } from "../domain.ts";
-import { type Db, transaction } from "./client.ts";
-import { all, get } from "./queries.ts";
+import type { Digest, Judgements } from "@/lib/ai/results";
+import type { DealKind, Judgement } from "@/lib/domain";
+import { type Db, transaction } from "@/lib/db/client";
+import { all, get } from "@/lib/db/queries";
 
 export type Summary = {
   target_date: string;

@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
-import { type Db, openDb } from "./db/client.ts";
-import { findMember, listReports } from "./db/queries.ts";
-import { resetDb } from "./db/seed.ts";
+import { type Db, openDb } from "@/lib/db/client";
+import { findMember, listReports } from "@/lib/db/queries";
+import { resetDb } from "@/lib/db/seed";
 
 // next/headersなどは、Node.jsだけでは拡張子がないと見つからない。Cookieを読む処理は、ここでは呼ばない
 registerHooks({
   resolve: (specifier, context, nextResolve) => nextResolve(/^next\/(headers|navigation)$/.test(specifier) ? `${specifier}.js` : specifier, context),
 });
-const { canRead, homeOf } = await import("./session.ts");
-const { loadReport } = await import("./report-access.ts");
+const { canRead, homeOf } = await import("@/lib/session");
+const { loadReport } = await import("@/lib/report-access");
 
 const db = openDb(":memory:");
 resetDb(db);

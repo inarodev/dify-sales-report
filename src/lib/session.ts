@@ -1,8 +1,8 @@
 // デモ用のログイン。選んだ人のIDをCookieに入れるだけで、パスワードはない
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getDb } from "./db/client";
-import { findMember, type Member } from "./db/queries";
+import { getDb } from "@/lib/db/client";
+import { findMember, type Member } from "@/lib/db/queries";
 
 export const SESSION_COOKIE = "demo_member";
 

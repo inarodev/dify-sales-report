@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DifyError } from "./client.ts";
-import { parseEvents, postStream } from "./stream.ts";
+import { DifyError } from "@/lib/dify/client";
+import { parseEvents, postStream } from "@/lib/dify/stream";
 
 const options = { path: "/workflows/run", apiKey: "k", baseUrl: "http://dify.test/v1/", body: { user: "u" }, timeoutMs: 1000 };
 

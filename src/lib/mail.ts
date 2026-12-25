@@ -1,7 +1,7 @@
 // 毎朝のまとめをメールで送る（Resend）。送り先は.env.localのMAIL_TOの1か所だけで、DBのアドレス（架空）には送らない
-import { formatDate, formatShort } from "./dates.ts";
-import type { Db } from "./db/client.ts";
-import { findSummary, markMailed, type ReportRefs, reportRefs, type Summary } from "./db/summaries.ts";
+import { formatDate, formatShort } from "@/lib/dates";
+import type { Db } from "@/lib/db/client";
+import { findSummary, markMailed, type ReportRefs, reportRefs, type Summary } from "@/lib/db/summaries";
 
 type Env = Record<string, string | undefined>;
 export type Mail = { subject: string; html: string; text: string };

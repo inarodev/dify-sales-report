@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
-import { openDb } from "../db/client.ts";
-import { createReport, findReport, updateReport } from "../db/queries.ts";
-import { resetDb } from "../db/seed.ts";
-import type { ReportInput } from "../report-input.ts";
-import type { DifyRequest } from "./client.ts";
-import { findDataset, knowledgeRequest, reportChunk, syncAfterSave, syncDocument } from "./knowledge.ts";
+import { openDb } from "@/lib/db/client";
+import { createReport, findReport, updateReport } from "@/lib/db/queries";
+import { resetDb } from "@/lib/db/seed";
+import type { ReportInput } from "@/lib/report-input";
+import type { DifyRequest } from "@/lib/dify/client";
+import { findDataset, knowledgeRequest, reportChunk, syncAfterSave, syncDocument } from "@/lib/dify/knowledge";
 
 /** メモリの中だけで動く、Difyのナレッジの代わり */
 function fakeDify() {

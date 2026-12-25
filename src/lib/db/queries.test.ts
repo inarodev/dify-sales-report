@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addDays } from "../dates.ts";
-import { fieldErrors, type ReportInput, reportInputSchema } from "../report-input.ts";
-import { openDb } from "./client.ts";
-import { checkReferences, countReports, createReport, findReport, listDealProgress, listMembers, listReports, updateReport } from "./queries.ts";
-import { resetDb } from "./seed.ts";
+import { addDays } from "@/lib/dates";
+import { fieldErrors, type ReportInput, reportInputSchema } from "@/lib/report-input";
+import { openDb } from "@/lib/db/client";
+import { checkReferences, countReports, createReport, findReport, listDealProgress, listMembers, listReports, updateReport } from "@/lib/db/queries";
+import { resetDb } from "@/lib/db/seed";
 
 function seededDb() {
   const db = openDb(":memory:");

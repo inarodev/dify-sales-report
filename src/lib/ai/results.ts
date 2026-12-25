@@ -1,6 +1,6 @@
 // AIの答えの形。DifyのLLMノードに渡すJSONスキーマも、ここから作る（dify/workflow.ts）
 import { z } from "zod";
-import { CONCERN_TYPES, JUDGEMENTS } from "../domain.ts";
+import { CONCERN_TYPES, JUDGEMENTS } from "@/lib/domain";
 
 const evidence = z.array(z.number()).describe("根拠にした日報のID（「日報ID:123」の数字）。渡された日報にあるものだけ");
 

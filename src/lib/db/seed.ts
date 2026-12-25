@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SQLInputValue } from "node:sqlite";
-import { type Db, transaction } from "./client.ts";
-import { SCHEMA_SQL, TABLES } from "./schema.ts";
+import { type Db, transaction } from "@/lib/db/client";
+import { SCHEMA_SQL, TABLES } from "@/lib/db/schema";
 
 type Row = Record<string, SQLInputValue>;
 type SeedReport = Row & { id: number; activities: Row[] };

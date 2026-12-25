@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getDb } from "@/lib/db/client";
 import { listMembers, type Member } from "@/lib/db/queries";
-import { login } from "./actions";
+import { login } from "@/app/login/actions";
 
 export const metadata: Metadata = { title: "ログイン" };
 
