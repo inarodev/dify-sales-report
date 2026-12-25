@@ -23,13 +23,7 @@ export function LoginForm({ members }: { members: Member[] }) {
       className="flex flex-col gap-8"
     >
       {Object.entries(ROLES).map(([role, title]) => (
-        <Section
-          key={role}
-          id={role}
-          title={title}
-          titleSize="base"
-          className="gap-2"
-        >
+        <Section key={role} id={role} title={title} titleSize="base">
           <ul className="grid gap-2 md:grid-cols-3">
             {members
               .filter((member) => member.role === role)

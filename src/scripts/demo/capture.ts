@@ -28,7 +28,8 @@ async function open(memberId: string, path: string) {
   const page = await context.newPage();
   await page.goto(BASE + path);
   const shot = (name: string) =>
-    page.screenshot({ path: join(OUT, `${name}.png`) });
+    // ボタンが押せる色に戻る途中で写らないよう、動きは終わらせてから撮る
+    page.screenshot({ path: join(OUT, `${name}.png`), animations: "disabled" });
   return { page, shot };
 }
 
@@ -45,8 +46,8 @@ async function hint() {
     .fill("プロへの切り替えの見積もりについて、野口さんと電話で話しました。");
   await page.getByRole("button", { name: "提出する" }).click();
   await page.getByText("AIからのひと声").waitFor();
-  // 入力欄からひと声までが1枚に入る高さにする
-  await page.setViewportSize({ width: 1200, height: 1180 });
+  // 入力欄の最後（所感）までが1枚に入る高さにする
+  await page.setViewportSize({ width: 1200, height: 880 });
   await shot("01-hint");
 }
 

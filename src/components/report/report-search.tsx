@@ -19,7 +19,7 @@ export function ReportSearch({ filter, members, customers, result }: Props) {
   const isFiltered = Object.values(filter).some(Boolean);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeading title="日報の一覧" />
       {/* URLが変わったら、keyで入力欄も作り直す */}
       <ReportFilterForm

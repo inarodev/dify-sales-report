@@ -9,6 +9,7 @@ import {
 import { makePrepAction } from "@/actions/prep";
 import { PrepResult } from "@/components/prep/prep-result";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { ErrorText } from "@/components/ui/error-text";
 import { SelectField } from "@/components/ui/select-field";
 import { WaitNotice } from "@/components/ui/wait-notice";
@@ -44,24 +45,24 @@ export function PrepPanel({ targets }: { targets: SelectOption[] }) {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-5">
-        <form
-          action={formAction}
-          onSubmit={handleSubmit}
-          className="flex flex-wrap items-end gap-3"
-        >
-          <SelectField
-            label="何の準備をしますか"
-            name="memberId"
-            options={targets}
-            value={target}
-            disabled={isPending}
-            onChange={(event) => setTarget(event.target.value)}
-            className="w-64"
-          />
-          <Button type="submit" disabled={isPending}>
-            {isPending ? "日報を読んでいます" : label}
-          </Button>
-          {isPending && <WaitNotice />}
+        <form action={formAction} onSubmit={handleSubmit}>
+          <Card>
+            <CardContent className="flex flex-col gap-3 md:flex-row md:items-end">
+              <SelectField
+                label="何の準備をしますか"
+                name="memberId"
+                options={targets}
+                value={target}
+                disabled={isPending}
+                onChange={(event) => setTarget(event.target.value)}
+                className="md:w-64"
+              />
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "日報を読んでいます" : label}
+              </Button>
+              {isPending && <WaitNotice />}
+            </CardContent>
+          </Card>
         </form>
         {/* 送信中に消さないと、同じエラーが続いたとき、2回目が読み上げられない */}
         {result?.status === "error" && !isPending && (

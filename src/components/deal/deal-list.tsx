@@ -14,7 +14,7 @@ export function DealList({ date, assessments, refs }: Props) {
   const confirmedCount = assessments.filter((a) => a.confirmed_at).length;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <PageHeading title="案件">
         <p>
           <DateText date={date} />
@@ -23,29 +23,31 @@ export function DealList({ date, assessments, refs }: Props) {
           {confirmedCount}件）。
         </p>
       </PageHeading>
-      {assessments.length === 0 && <p>進行中の案件はありません。</p>}
-      {groupByJudgement(assessments).map(({ judgement, assessments }) => (
-        <Section
-          key={judgement}
-          id={`deals-${judgement}`}
-          title={
-            <span className="flex items-center gap-3">
-              <JudgementBadge judgement={judgement} /> {assessments.length}件
-            </span>
-          }
-        >
-          <RowCard>
-            {assessments.map((assessment) => (
-              <DealRow
-                key={assessment.deal_id}
-                assessment={assessment}
-                date={date}
-                refs={refs}
-              />
-            ))}
-          </RowCard>
-        </Section>
-      ))}
+      <div className="flex flex-col gap-8">
+        {assessments.length === 0 && <p>進行中の案件はありません。</p>}
+        {groupByJudgement(assessments).map(({ judgement, assessments }) => (
+          <Section
+            key={judgement}
+            id={`deals-${judgement}`}
+            title={
+              <span className="flex items-center gap-3">
+                <JudgementBadge judgement={judgement} /> {assessments.length}件
+              </span>
+            }
+          >
+            <RowCard>
+              {assessments.map((assessment) => (
+                <DealRow
+                  key={assessment.deal_id}
+                  assessment={assessment}
+                  date={date}
+                  refs={refs}
+                />
+              ))}
+            </RowCard>
+          </Section>
+        ))}
+      </div>
     </div>
   );
 }

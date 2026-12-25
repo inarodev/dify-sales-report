@@ -10,7 +10,7 @@ export function RowCard({
   children: ReactNode;
 }) {
   return (
-    <Card className="py-0">
+    <Card className="py-0 text-base">
       <Tag className="divide-y divide-border px-(--card-spacing)">
         {children}
       </Tag>

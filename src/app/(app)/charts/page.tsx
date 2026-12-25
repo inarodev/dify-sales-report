@@ -23,12 +23,14 @@ export default async function ChartsPage() {
   );
 
   return (
-    <Container className="flex flex-col gap-8">
+    <Container className="flex flex-col gap-6">
       <PageHeading title="グラフ">
         <p>10月から12月に受注・失注した案件の集計です。AIは使っていません。</p>
       </PageHeading>
-      <LostReasonsSection deals={lostDeals} />
-      <DaysToWinSection deals={wonDeals} />
+      <div className="flex flex-col gap-8">
+        <LostReasonsSection deals={lostDeals} />
+        <DaysToWinSection deals={wonDeals} />
+      </div>
     </Container>
   );
 }

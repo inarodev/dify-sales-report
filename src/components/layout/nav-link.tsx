@@ -20,7 +20,8 @@ export function NavLink({
       aria-current={isActive ? "page" : undefined}
       className={cn(
         "block rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground",
-        isActive && "bg-accent text-accent-foreground hover:bg-accent",
+        isActive &&
+          "bg-accent font-semibold text-accent-foreground hover:bg-accent",
       )}
     >
       {children}

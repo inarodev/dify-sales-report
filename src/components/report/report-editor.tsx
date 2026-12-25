@@ -8,7 +8,7 @@ export function ReportEditor({
   ...props
 }: ComponentProps<typeof ReportForm>) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeading
         title={reportId === null ? "日報を書く" : "日報を書き直す"}
       />

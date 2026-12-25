@@ -172,6 +172,8 @@ const SCREENS: Screen[] = [
 for (const viewport of [
   { width: 1280, height: 800 },
   { width: 375, height: 667 },
+  // 拡大して使う人のために、幅320pxでも横に動かさず読めるようにする（WCAG 1.4.10）
+  { width: 320, height: 568 },
 ]) {
   test.describe(`幅${viewport.width}`, () => {
     test.use({ viewport });
@@ -191,3 +193,26 @@ for (const viewport of [
     }
   });
 }
+
+// axeでは見つけられないので、輪の色が変わることを確かめる
+test("エラーの出ている欄でも、フォーカスの位置が見える", async ({
+  page,
+  context,
+}) => {
+  await loginAs(context, "m1");
+  await page.goto("/reports/new");
+  await page.getByRole("button", { name: "提出する" }).click();
+  await expect(page.getByText("訪問先を選んでください")).toBeVisible();
+
+  for (const field of [
+    page.getByRole("combobox", { name: /^訪問先/ }),
+    page.getByRole("textbox", { name: /^商談内容/ }),
+  ]) {
+    await field.blur();
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    const ring = await field.evaluate((el) => getComputedStyle(el).boxShadow);
+    await page.keyboard.press("Tab");
+    await field.focus();
+    await expect(field).not.toHaveCSS("box-shadow", ring);
+  }
+});

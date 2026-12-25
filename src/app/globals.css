@@ -3,6 +3,10 @@
 /* shadcn/uiの部品にあるdark:を、OSの設定で効かせない（ダークモードは作っていない） */
 @custom-variant dark (&:is(.dark *));
 
+/* shadcn/uiの部品のdata-horizontal:を、Base UIが付ける属性に読み替える。ないと、Separatorの太さが0になる */
+@custom-variant data-horizontal (&[data-orientation="horizontal"]);
+@custom-variant data-vertical (&[data-orientation="vertical"]);
+
 /*
  * このアプリの色。決め方はdocs/design.md
  * - primary：操作の色（紺）。accentは選択中や薄い塗り

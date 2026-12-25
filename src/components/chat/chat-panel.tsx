@@ -29,7 +29,7 @@ export function ChatPanel() {
             <li key={example}>
               <Button
                 variant="outline"
-                className="text-left font-normal"
+                className="h-auto min-h-9 shrink py-1.5 text-left font-normal whitespace-normal"
                 onClick={() => ask(example)}
               >
                 {example}

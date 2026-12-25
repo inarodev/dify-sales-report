@@ -13,7 +13,7 @@ export default async function ChatPage() {
   await requireManager();
 
   return (
-    <Container className="flex max-w-202 flex-col gap-5">
+    <Container className="flex max-w-202 flex-col gap-6">
       <PageHeading title="日報に質問">
         <p>
           過去の日報を探して、AIが答えます。答えの中のリンクから、もとの日報を開けます。件数や合計は、見つかった日報の範囲での答えです。

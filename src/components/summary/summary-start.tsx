@@ -8,7 +8,7 @@ type Props = { date: string | null; reportCount: number };
 /** まとめを作る前の画面 */
 export function SummaryStart({ date, reportCount }: Props) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeading title="今朝のまとめ" />
       {date ? (
         <Card>

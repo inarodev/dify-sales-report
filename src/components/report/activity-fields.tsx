@@ -55,7 +55,8 @@ export function ActivityFields({
               </Button>
             )}
           </div>
-          <div className="grid gap-4 md:grid-cols-3">
+          {/* 2列の画面ではカードの幅が狭くなるので、画面の幅でなくカードの幅で列の数を決める */}
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-4">
             <SelectField
               label="活動の種類"
               options={ACTIVITY_TYPES.map((type) => ({

@@ -17,8 +17,8 @@ function ReportArticle({
 }) {
   return (
     <article>
-      <Card className="gap-0 px-(--card-spacing) py-0">
-        <header className="flex flex-wrap items-baseline gap-x-4 border-b border-border py-2">
+      <Card className="gap-0 px-(--card-spacing) py-0 text-base">
+        <header className="flex flex-wrap items-baseline gap-x-4 border-b border-border py-3">
           {hasMemberName && (
             <h3 className="font-semibold">{report.member_name}</h3>
           )}
@@ -53,7 +53,6 @@ export function ReportList({ reports, hasMemberName, emptyText }: Props) {
           key={date}
           id={`reports-${date}`}
           title={<DateText date={date} />}
-          className="gap-2"
         >
           <ul className="flex flex-col gap-3">
             {items.map((report) => (

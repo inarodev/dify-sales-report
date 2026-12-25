@@ -16,7 +16,7 @@ export default async function PrepPage() {
   const members = listSalesMembers(getDb());
 
   return (
-    <Container className="flex flex-col gap-5">
+    <Container className="flex flex-col gap-6">
       <PageHeading title="会議・1on1の準備">
         <p>
           直近2週間の日報と進行中の案件から、AIが議題や聞くことの案を作ります。

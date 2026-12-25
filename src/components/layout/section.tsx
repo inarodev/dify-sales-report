@@ -7,25 +7,18 @@ type Props = {
   id: string;
   title: ReactNode;
   titleSize?: keyof typeof TITLE_SIZES;
-  className?: string;
   children: ReactNode;
 };
 
 /** 画面の中の、見出し（h2）のあるまとまり。幅と左右の余白は、ページのContainerが持つ */
-export function Section({
-  id,
-  title,
-  titleSize = "lg",
-  className,
-  children,
-}: Props) {
+export function Section({ id, title, titleSize = "lg", children }: Props) {
   const headingId = `${id}-heading`;
 
   return (
     <section
       id={id}
       aria-labelledby={headingId}
-      className={cn("flex flex-col gap-3", className)}
+      className="flex flex-col gap-3"
     >
       <h2
         id={headingId}

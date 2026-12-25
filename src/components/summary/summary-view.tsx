@@ -23,7 +23,7 @@ export function SummaryView({ header, summary, assessments, refs }: Props) {
     <div className="flex flex-col gap-6">
       {header}
       <PageColumns aside={<JudgementSummary assessments={assessments} />}>
-        <p className="text-lg/loose">{summary.overall}</p>
+        <p className="text-lg">{summary.overall}</p>
 
         <Section id="concerns" title="気になる点">
           {summary.concerns.length > 0 ? (
