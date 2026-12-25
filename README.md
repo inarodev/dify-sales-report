@@ -90,7 +90,7 @@ Difyの画面で組み立てず、コードから作ったDSL（YAML）を読み
 
 1. Difyの「ナレッジ」→「サービスAPI」で、すべてのナレッジに使えるAPIキーを作り、`.env.local`に入れる
 2. `npm run db:reset`のあと`npm run knowledge:sync`で、ナレッジ「営業日報」を作って日報を登録する（5分ほど）
-3. `dify/chatflow.ts`の`DATASET_ID`と`FIELD_IDS`を、手順2で表示されたナレッジと絞り込みの項目のIDに変え、`npm run build:dify`でDSLを作り直す
+3. `src/dify/chatflow.ts`の`DATASET_ID`と`FIELD_IDS`を、手順2で表示されたナレッジと絞り込みの項目のIDに変え、`npm run build:dify`でDSLを作り直す
 4. Difyの「スタジオ」で`dify/sales-report.yml`と`dify/sales-chat.yml`を読み込み、公開する
 5. それぞれの「アクセスポイント」でAPIキーを作り、`.env.local`に入れる
 
@@ -144,15 +144,21 @@ npm run dev                  # http://localhost:3000
 
 | パス | 内容 |
 | --- | --- |
-| `src/app/` | 画面と、画面から呼ぶ処理（Server Action） |
-| `src/lib/ai/` | AIに渡す文章作り、答えの形と確かめ |
+| `src/app/` | ページとレイアウト（データを取って部品に渡すだけ） |
+| `src/components/` | 画面の部品。`ui/`はどこでも使う小さな部品、`layout/`はページの枠、ほかは機能ごと |
+| `src/actions/` | 画面から呼ぶ処理（Server Action） |
+| `src/queries/` | DBから読む処理 |
+| `src/schemas/` | 入力・URL・AIの答えの形（Zod） |
+| `src/lib/ai/` | AIに渡す文章作り、答えの確かめ |
 | `src/lib/dify/` | Difyの呼び出しと、ナレッジの同期 |
-| `src/lib/db/` | SQLiteの表の定義と読み書き |
-| `dify/` | DSLの元になるコードとプロンプト、作ったDSL |
+| `src/lib/db/` | SQLiteの表の定義と書き込み |
+| `src/dify/` | DSLを作るコード |
+| `src/scripts/` | ダミーデータの生成、評価、同期、撮影など |
+| `src/tests/e2e/` | E2Eとアクセシビリティのテスト |
+| `dify/` | プロンプトと、作ったDSL |
 | `data/seed/` | ダミーデータ（会社・案件・日報・仕込んだ出来事） |
-| `scripts/` | ダミーデータの生成、評価、同期、撮影など |
-| `e2e/` | E2Eとアクセシビリティのテスト |
 | `docs/specification.md` | 仕様書 |
+| `AGENTS.md`・`docs/`のほかのファイル | AIと開発するときのコーディングルール |
 
 ## ダミーデータについて
 
