@@ -1,6 +1,8 @@
 // ダミーデータの舞台：架空の会社・商品・メンバー・競合・顧客。
 // 名前はすべて架空。自社と顧客には「SAMPLE」「サンプル」を付け、競合の名前は検索で同名の製品がないことを確かめた（2026-12-19）
 
+import type { Competitor, SeedCustomer, SeedMember } from "@/types/seed";
+
 export const COMPANY = {
   name: "SAMPLE CLOUD",
   description: "中小企業向けの業務管理クラウドを売る、架空のSaaS会社",
@@ -9,8 +11,6 @@ export const COMPANY = {
   productDescription:
     "中小企業向けの業務管理クラウド。勤怠管理、申請・承認、経費精算、請求書、案件・工数管理をひとつにまとめる",
 } as const;
-
-export type Competitor = { name: string; description: string };
 
 export const COMPETITORS: Competitor[] = [
   {
@@ -23,23 +23,7 @@ export const COMPETITORS: Competitor[] = [
   },
 ];
 
-export type MemberId = "m1" | "m2" | "m3" | "m4" | "m5" | "m6" | "boss";
-
-export type Member = {
-  id: MemberId;
-  name: string;
-  /** 日報やまとめで呼ぶときの名前（名字） */
-  call: string;
-  role: "sales" | "manager";
-  /** ダミーのアドレス。メールの実際の送り先は.env.localのMAIL_TOにする */
-  email: string;
-  /** 日報の書き方のくせ（ダミーデータの生成で使う） */
-  style?: string;
-  /** 休んだ日（日報なし） */
-  daysOff?: string[];
-};
-
-export const MEMBERS: Member[] = [
+export const MEMBERS: SeedMember[] = [
   {
     id: "m1",
     name: "川村 真理子",
@@ -109,28 +93,7 @@ export const MEMBERS: Member[] = [
   },
 ];
 
-export type CustomerId = `c${string}`;
-
-export type Customer = {
-  id: CustomerId;
-  name: string;
-  industry: string;
-  employees: number;
-  /** 担当の営業 */
-  owner: MemberId;
-  /** 先方の窓口（わからなければ空） */
-  contact: string;
-  /** 既存のお客さんの契約（新規の見込み客はなし） */
-  contract?: {
-    plan: "ライト" | "スタンダード" | "プロ";
-    users: number;
-    renewal: string;
-  };
-  /** 抱えている課題（新規訪問・ヒアリングで話す内容） */
-  pain?: string;
-};
-
-export const CUSTOMERS: Customer[] = [
+export const CUSTOMERS: SeedCustomer[] = [
   // 既存のお客さん
   {
     id: "c01",

@@ -3,16 +3,16 @@ import { test } from "node:test";
 import { checkDay, tidyDay, yenValues } from "@/scripts/seed/check";
 import { DEALS } from "@/scripts/seed/deals";
 import { EVAL_CASES, EVENTS } from "@/scripts/seed/events";
-import {
-  buildSchedule,
-  businessDays,
-  dealAmount,
-  isBusinessDay,
-} from "@/scripts/seed/schedule";
+import { businessDays, isBusinessDay } from "@/scripts/seed/calendar";
+import { dealAmount } from "@/scripts/seed/quote";
+import { buildSchedule } from "@/scripts/seed/schedule";
+import { present } from "@/tests/support/present";
 
 const plans = buildSchedule();
 const planOf = (date: string, member: string) =>
   plans.find((p) => p.date === date && p.member === member);
+const requirePlan = (date: string, member: string) =>
+  present(planOf(date, member));
 
 test("期間は59営業日で、土日と祝日を除く", () => {
   const days = businessDays();
@@ -31,7 +31,8 @@ test("休みの日には日報がなく、それ以外の日は全員に1件以�
 });
 
 test("案件の金額：値引きと、プランの切り替えの差額", () => {
-  const amount = (id: string) => dealAmount(DEALS.find((d) => d.id === id)!);
+  const amount = (id: string) =>
+    dealAmount(present(DEALS.find((d) => d.id === id)));
   assert.equal(amount("d19"), 100_800); // 7名 × 1,200円 × 12か月（追加は初期設定費なし）
   assert.equal(amount("d20"), 1_036_000); // 初期設定費を10万円値引き
   assert.equal(amount("d12"), 648_000); // ライトからスタンダードへ：差額600円 × 90名 × 12か月
@@ -62,12 +63,10 @@ test("止まっている案件は、最後の活動のあとに日報に出て�
       (p) => p.date > lastDate && p.activities.some((a) => a.dealId === dealId),
     );
     assert.deepEqual(later, [], dealId);
-    const last = plans.find((p) => p.date === lastDate)!;
-    assert.ok(last);
+    assert.ok(plans.some((p) => p.date === lastDate));
   }
-  const stalled = planOf("2026-12-02", "m5")!.activities.find(
-    (a) => a.dealId === "d28",
-  )!;
+  const { activities } = requirePlan("2026-12-02", "m5");
+  const stalled = present(activities.find((a) => a.dealId === "d28"));
   assert.equal(stalled.next, null);
 });
 
@@ -79,7 +78,7 @@ test("北野は次のアクションを書かない（決めてあるものを�
 });
 
 test("チェック：予定にない競合の名前や金額、仕込みの抜けを見つける", () => {
-  const plan = planOf("2026-12-18", "m2")!;
+  const plan = requirePlan("2026-12-18", "m2");
   const ok = {
     date: plan.date,
     note: "",
@@ -96,8 +95,8 @@ test("チェック：予定にない競合の名前や金額、仕込みの抜�
   assert.deepEqual(checkDay(plan, ok), []);
 
   const bad = structuredClone(ok);
-  bad.activities[0]!.content = "サンプル歯科訪問。";
-  bad.activities[1]!.content = "サンプル眼鏡、初訪問。ゼンカン使用中。50万円";
+  bad.activities[0].content = "サンプル歯科訪問。";
+  bad.activities[1].content = "サンプル眼鏡、初訪問。ゼンカン使用中。50万円";
   const problems = checkDay(plan, bad);
   assert.ok(problems.some((p) => p.includes("「ゼンカン」")));
   assert.ok(problems.some((p) => p.includes("予定にない金額（500,000円）")));
@@ -116,7 +115,6 @@ test("金額の取り出し：カンマ・万の書き方をそろえる", () =>
 });
 
 test("予定にない顧客の発言と、北野の所感は消す。予定にある発言は残す", () => {
-  const plans = buildSchedule();
   const render = (p: (typeof plans)[number]) =>
     tidyDay(p, {
       date: p.date,
@@ -128,9 +126,7 @@ test("予定にない顧客の発言と、北野の所感は消す。予定に�
       })),
       note: "以上。",
     });
-  const kitano = plans.find(
-    (p) => p.date === "2026-12-18" && p.member === "m2",
-  )!;
+  const kitano = requirePlan("2026-12-18", "m2");
   const day = render(kitano);
   assert.equal(day.note, "");
   assert.deepEqual(
@@ -141,5 +137,5 @@ test("予定にない顧客の発言と、北野の所感は消す。予定に�
     day.activities.some((a) => a.customer_said) &&
       day.activities.some((a) => !a.customer_said),
   );
-  assert.equal(day.activities[0]!.content, "週次の営業会議");
+  assert.equal(day.activities[0].content, "週次の営業会議");
 });

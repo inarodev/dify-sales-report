@@ -1,47 +1,8 @@
 // 案件と、その流れ（日付ごとの活動）。日報の骨組みになる。
 // 仕込んだ出来事（events.ts）に関わる活動は、facts・said・noteで中身を決めておく。
 // それ以外の活動は、種類ごとの決まった中身（schedule.ts）から、Geminiが担当者のくせで文章にする
-import type {
-  ActivityType,
-  DealKind,
-  LostReason,
-  PlanName,
-} from "@/lib/domain";
-import type { CustomerId, MemberId } from "@/scripts/seed/world";
-
-export type Step = {
-  /** 2026年の月日（MM-DD） */
-  date: string;
-  type: ActivityType;
-  /** 決まった中身に足す事実 */
-  facts?: string[];
-  /** 顧客に言われたこと（決めておくもの） */
-  said?: string;
-  /** 次のアクション。nullは書かない（書き忘れ・書くことがない） */
-  next?: string | null;
-  outcome?: "受注" | "失注";
-  /** trueなら種類ごとの決まった中身を使わず、factsだけにする（見積もりの再提出など） */
-  noTemplate?: boolean;
-};
-
-export type Deal = {
-  id: string;
-  customer: CustomerId;
-  member: MemberId;
-  kind: DealKind;
-  title: string;
-  /** 新規・更新は契約全体、追加は増える分。わからない案件は書かない */
-  plan?: PlanName;
-  users?: number;
-  /** 追加で、プランの差額だけがかかるとき（例：スタンダードからプロへの切り替え） */
-  upgradeFrom?: PlanName;
-  /** 値引き（円）。案件の金額は、見積もりの合計から引いた額にする */
-  discount?: number;
-  /** 初回訪問日（2026年の月日）。期間より前のこともある */
-  firstVisit: string;
-  steps: Step[];
-  lost?: { reason: LostReason; detail: string };
-};
+import type { ActivityType } from "@/lib/domain";
+import type { Deal, Step } from "@/types/seed";
 
 const s = (
   date: string,

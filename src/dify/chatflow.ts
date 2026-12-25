@@ -1,17 +1,10 @@
 // 過去の日報に質問するチャットフロー（dify/sales-chat.yml）。
 // 質問から検索の条件（担当者・月）を決める → ナレッジを絞り込んで検索 → 根拠の日報を付けて答える
 import { z } from "zod";
-import {
-  type Data,
-  difyDsl,
-  gemini,
-  Graph,
-  jsonSchema,
-  llm,
-  prompt,
-  start,
-  structuredLlm,
-} from "@/dify/nodes";
+import { difyDsl, Graph } from "@/dify/graph";
+import { gemini, llm, prompt, start, structuredLlm } from "@/dify/nodes";
+import { jsonSchema } from "@/lib/json-schema";
+import { EMBEDDING } from "@/lib/dify/knowledge-api";
 
 export const CHAT_APP_NAME = "営業日報チャット";
 
@@ -28,14 +21,26 @@ const planSchema = z.object({
   month: z.string().describe("2026-11の形。絞らないなら空"),
 });
 
-const memory = (size: number) => ({
-  query_prompt_template: "{{#sys.query#}}",
-  role_prefix: { assistant: "", user: "" },
-  window: { enabled: true, size },
-});
+/** 覚えておく、前のやりとりの数 */
+const MEMORY_SIZE = 6;
 
 const BUSY =
   "ただいまAIが混み合っています。少し時間をおいて、もう一度お試しください。";
+
+type LlmNode = ReturnType<typeof llm>;
+
+/** 会話の記憶を使うLLM。質問（sys.query）は記憶の側で渡すので、userの文を置かない */
+function withMemory<T extends LlmNode>(node: T) {
+  return {
+    ...node,
+    prompt_template: node.prompt_template.filter((p) => p.role === "system"),
+    memory: {
+      query_prompt_template: "{{#sys.query#}}",
+      role_prefix: { assistant: "", user: "" },
+      window: { enabled: true, size: MEMORY_SIZE },
+    },
+  };
+}
 
 export function buildChatflow() {
   const g = new Graph();
@@ -54,28 +59,18 @@ export function buildChatflow() {
     ]),
   );
 
-  // 記憶を使うLLMは、質問（sys.query）を記憶の側で渡すので、userの文を置かない
-  const chatLlm = (node: Data, size: number) => ({
-    ...node,
-    prompt_template: (node.prompt_template as { role: string }[]).filter(
-      (p) => p.role === "system",
-    ),
-    memory: memory(size),
-  });
-  const minimal = gemini("gemini-3.5-flash-lite");
   g.add(
     "plan",
     1,
     0,
-    chatLlm(
+    withMemory(
       structuredLlm(
         "検索の条件を決める",
-        minimal,
+        gemini("gemini-3.5-flash-lite"),
         prompt("chat-plan.md"),
         "",
         jsonSchema(planSchema),
       ),
-      6,
     ),
   );
 
@@ -96,8 +91,8 @@ export function buildChatflow() {
         weight_type: "customized",
         vector_setting: {
           vector_weight: 0.6,
-          embedding_provider_name: "langgenius/gemini/google",
-          embedding_model_name: "gemini-embedding-001",
+          embedding_provider_name: EMBEDDING.provider,
+          embedding_model_name: EMBEDDING.model,
         },
         keyword_setting: { keyword_weight: 0.4 },
       },
@@ -106,9 +101,9 @@ export function buildChatflow() {
     // 「含む」にしておくと、空の文字列のときはどの日報にも当たり、絞り込みなしになる
     metadata_filtering_conditions: {
       logical_operator: "and",
-      conditions: (["member", "month"] as const).map((name) => ({
-        id: FIELD_IDS[name],
-        metadata_id: FIELD_IDS[name],
+      conditions: Object.entries(FIELD_IDS).map(([name, id]) => ({
+        id,
+        metadata_id: id,
         name,
         comparison_operator: "contains",
         value: `{{#plan.structured_output.${name}#}}`,
@@ -117,14 +112,13 @@ export function buildChatflow() {
   });
 
   g.add("write", 3, 0, {
-    ...chatLlm(
+    ...withMemory(
       llm(
         "日報をもとに答える",
         gemini("gemini-3.5-flash-lite", { thinking_level: "Low" }),
         prompt("chat-answer.md"),
         "",
       ),
-      6,
     ),
     context: { enabled: true, variable_selector: ["search", "result"] },
     error_strategy: "default-value",

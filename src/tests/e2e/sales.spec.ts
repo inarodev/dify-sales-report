@@ -8,7 +8,7 @@ import {
   loginAs,
   test,
 } from "@/tests/e2e/support/app";
-import { withDb } from "@/tests/e2e/support/db";
+import { countRows } from "@/tests/e2e/support/db";
 
 // 営業担当者が日報を出すまで。川村さん（m1）は12月18日まで提出済みで、今日（12月21日）はまだ
 
@@ -17,14 +17,7 @@ const submit = (page: Page) =>
 const saved = (page: Page) =>
   page.getByRole("status").filter({ hasText: "日報を保存しました。" });
 const countToday = () =>
-  withDb(
-    (db) =>
-      db
-        .prepare(
-          "SELECT count(*) AS n FROM daily_reports WHERE member_id = 'm1' AND report_date = '2026-12-21'",
-        )
-        .get()!.n,
-  );
+  countRows("daily_reports", "member_id = 'm1' AND report_date = '2026-12-21'");
 
 test.beforeEach(async ({ context }) => {
   await loginAs(context, "m1");
@@ -112,7 +105,7 @@ test("指摘がなければ、1回押すだけで保存される", async ({ page
   await expect(page.getByText("見積もりを送る")).toBeVisible();
   const calls = await aiCalls();
   expect(calls.map((c) => c.body.inputs?.task)).toEqual(["check"]);
-  expect(calls[0]!.body.inputs?.reports).toContain("訪問先：サンプル精機");
+  expect(calls[0].body.inputs?.reports).toContain("訪問先：サンプル精機");
 
   await page.goto("/my-reports");
   await expect(

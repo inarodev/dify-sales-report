@@ -6,6 +6,7 @@ import {
   test as base,
 } from "@playwright/test";
 import { resetE2eDb } from "@/tests/e2e/support/db";
+import type { MemberId } from "@/types/seed";
 
 const FAKE_DIFY_URL = "http://localhost:3211";
 
@@ -47,20 +48,22 @@ export const test = base.extend<{ freshState: void }>({
 });
 export { expect };
 
-export type MemberId = "m1" | "m2" | "m3" | "m4" | "m5" | "m6" | "boss";
-
 /** ログインの画面を通さず、Cookieで人を選ぶ（ログインの画面はaccess.spec.tsで確かめる） */
-export const loginAs = (
-  context: BrowserContext,
-  id: MemberId,
-  baseURL = "http://localhost:3210",
-) => context.addCookies([{ name: "demo_member", value: id, url: baseURL }]);
+export async function loginAs(context: BrowserContext, id: MemberId) {
+  await context.addCookies([
+    { name: "demo_member", value: id, url: "http://localhost:3210" },
+  ]);
+}
 
 /** 入力欄。見出しに「なくてもよい」やエラーが続くので、先頭で探す */
-export const field = (page: Page, label: string) =>
-  page.getByRole("textbox", { name: new RegExp(`^${label}`) });
-export const choice = (page: Page, label: string) =>
-  page.getByRole("combobox", { name: new RegExp(`^${label}`) });
+export function field(page: Page, label: string) {
+  return page.getByRole("textbox", { name: new RegExp(`^${label}`) });
+}
+
+/** 選ぶ欄。探し方はfieldと同じ */
+export function choice(page: Page, label: string) {
+  return page.getByRole("combobox", { name: new RegExp(`^${label}`) });
+}
 
 /** 訪問先と商談内容を入れる。次のアクションを入れなければ、ひと声が返る */
 export async function fillReport(

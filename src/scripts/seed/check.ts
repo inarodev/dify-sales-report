@@ -1,8 +1,8 @@
 // Geminiが書いた日報を、骨組みと見比べて機械的に確かめる。
 // 仕込んだ出来事が入っているか、仕込んでいない出来事（競合・不満・異動など）や、渡していない金額を足していないか
-import type { DayPlan } from "@/scripts/seed/schedule";
-import type { RenderedDay } from "@/scripts/seed/generate";
 import { CUSTOMERS } from "@/scripts/seed/world";
+import type { RenderedDay } from "@/schemas/seed";
+import type { DayPlan } from "@/types/seed";
 
 /** 仕込んだ活動・所感にだけ出てよい言葉。予定（facts・said・noteFacts）にない活動に出たら問題にする */
 const CONTROLLED_WORDS = [
@@ -49,7 +49,7 @@ export function yenValues(text: string): number[] {
     values.push(
       m[3] !== undefined
         ? num(m[3])
-        : Math.round(num(m[1]!) * 10_000) + (m[2] ? num(m[2]) : 0),
+        : Math.round(num(m[1]) * 10_000) + (m[2] ? num(m[2]) : 0),
     );
   }
   return values;
@@ -91,7 +91,7 @@ export function checkDay(
   const allowedYen = new Set([...yenValues(planned), 600, 1200, 1800, 400]);
 
   day.activities.forEach((a, i) => {
-    const p = plan.activities[i]!;
+    const p = plan.activities[i];
     const text = [a.content, a.customer_said, a.next_action].join("\n");
     const own = [...p.facts, p.said ?? "", p.next ?? ""].join("\n");
     for (const w of CONTROLLED_WORDS) {

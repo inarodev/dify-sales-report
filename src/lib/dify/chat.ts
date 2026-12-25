@@ -1,24 +1,26 @@
-// Difyのチャットフロー「営業日報チャット」に質問する（サーバー側だけで使う）
+import "server-only";
+import { difyConfigFromEnv } from "@/config/env";
 import { parseEvents, postStream } from "@/lib/dify/stream";
 
-export type ChatReply = { answer: string; conversationId: string };
+type ChatReply = { answer: string; conversationId: string };
 
 /** ストリーミングの返事から、少しずつ届いた答えをつなげる */
 export function readAnswer(stream: string): ChatReply {
   let answer = "";
   let conversationId = "";
-  let ended = false;
-  for (const e of parseEvents(stream)) {
-    if (e.event === "error")
-      throw new Error(`Difyのチャットのエラー：${e.message}`);
-    if (typeof e.conversation_id === "string")
-      conversationId = e.conversation_id;
-    if (e.event === "message") answer += String(e.answer);
-    if (e.event === "message_replace") answer = String(e.answer);
-    if (e.event === "message_end") ended = true;
+  let isEnded = false;
+  for (const event of parseEvents(stream)) {
+    if (event.event === "error") {
+      throw new Error(`Difyのチャットのエラー：${event.message}`);
+    }
+    conversationId = event.conversation_id ?? conversationId;
+    if (event.event === "message") answer += event.answer ?? "";
+    if (event.event === "message_replace") answer = event.answer ?? "";
+    if (event.event === "message_end") isEnded = true;
   }
-  if (!ended || !answer)
+  if (!isEnded || !answer) {
     throw new Error("Difyのチャットの答えが、途中で切れました");
+  }
   return { answer, conversationId };
 }
 
@@ -33,22 +35,17 @@ export async function askDify(
   { query, conversationId, today, user }: Question,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<ChatReply> {
-  const apiKey = env.DIFY_CHAT_API_KEY;
-  if (!apiKey)
-    throw new Error("DIFY_CHAT_API_KEYが設定されていません（.env.local）");
-  const body = {
-    query,
-    conversation_id: conversationId,
-    inputs: { today },
-    user,
-    auto_generate_name: false,
-  };
+  const config = difyConfigFromEnv("DIFY_CHAT_API_KEY", env);
   return readAnswer(
-    await postStream({
+    await postStream(config, {
       path: "/chat-messages",
-      apiKey,
-      baseUrl: env.DIFY_API_BASE_URL,
-      body,
+      body: {
+        query,
+        conversation_id: conversationId,
+        inputs: { today },
+        user,
+        auto_generate_name: false,
+      },
       timeoutMs: 120_000,
     }),
   );

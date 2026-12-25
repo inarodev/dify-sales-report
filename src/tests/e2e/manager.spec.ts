@@ -8,7 +8,7 @@ import {
   setDifyFailing,
   test,
 } from "@/tests/e2e/support/app";
-import { withDb } from "@/tests/e2e/support/db";
+import { countRows, withDb } from "@/tests/e2e/support/db";
 
 // 上司の画面。件数や日数の期待値は、data/seedのダミーデータから数えたもの
 
@@ -62,12 +62,7 @@ test.describe("今朝のまとめ", () => {
       .getByRole("alert")
       .filter({ hasText: "まとめの作成に失敗しました。" });
     await expect(alert).toContainText("もう一度お試しください");
-    expect(
-      withDb(
-        (db) =>
-          db.prepare("SELECT count(*) AS n FROM daily_summaries").get()!.n,
-      ),
-    ).toBe(0);
+    expect(countRows("daily_summaries")).toBe(0);
 
     await setDifyFailing(false);
     await button.click();
@@ -142,11 +137,9 @@ test.describe("案件の判定", () => {
       await expect(note).toHaveValue("部長に直接会う");
       await expect(deal).toContainText("AIの判定は「失注しそう」でした");
       // 確定した判定の見出しの下に移る
-      const group = page
-        .locator("section")
-        .filter({
-          has: page.getByRole("heading", { level: 2, name: "もう一押し" }),
-        });
+      const group = page.locator("section").filter({
+        has: page.getByRole("heading", { level: 2, name: "もう一押し" }),
+      });
       await expect(
         item(page, "サンプル歯科").and(group.getByRole("listitem")),
       ).toBeVisible();

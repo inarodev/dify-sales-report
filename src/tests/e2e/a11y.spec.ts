@@ -4,11 +4,11 @@ import {
   fillReport,
   loginAs,
   makeSummary,
-  type MemberId,
   setDifyFailing,
   test,
 } from "@/tests/e2e/support/app";
 import { findA11yViolations } from "@/tests/e2e/support/axe";
+import type { MemberId } from "@/types/seed";
 
 // 全画面を、パソコンとスマホの幅で調べる。axe（WCAG 2のA・AA）の違反がなく、横にはみ出さないこと
 

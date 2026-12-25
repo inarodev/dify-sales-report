@@ -1,5 +1,5 @@
 # 営業日報AIまとめ（Difyのワークフロー）
-# npm run build:difyで作るファイル。直接編集せず、dify/の元のファイルを直して作り直す
+# npm run build:difyで作るファイル。直接編集せず、dify/prompts/とsrc/dify/の元のファイルを直して作り直す
 
 app:
   description: 営業日報から、毎朝のまとめ・会議の準備・提出前のひと声を作る（ポートフォリオ用の作成例）

@@ -13,7 +13,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure", locale: "ja-JP" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
-    { command: "node src/tests/e2e/support/fake-dify.ts", url: `http://localhost:${FAKE_DIFY_PORT}/__health`, env: { FAKE_DIFY_PORT: String(FAKE_DIFY_PORT) } },
+    { command: "node --import ./src/scripts/module-hooks.ts src/tests/e2e/support/fake-dify.ts", url: `http://localhost:${FAKE_DIFY_PORT}/__health`, env: { FAKE_DIFY_PORT: String(FAKE_DIFY_PORT) } },
     {
       command: "node --import ./src/scripts/module-hooks.ts src/tests/e2e/support/start-app.ts",
       url: `http://localhost:${PORT}/login`,

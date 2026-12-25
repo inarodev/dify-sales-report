@@ -1,40 +1,40 @@
-// Difyのワークフロー「営業日報AIまとめ」を動かす（サーバー側だけで使う）
+import "server-only";
+import { difyConfigFromEnv } from "@/config/env";
 import { parseEvents, postStream } from "@/lib/dify/stream";
+import { workflowResultSchema } from "@/schemas/dify";
+import type { WorkflowInputs } from "@/types/dify";
 
-/** ストリーミングの返事から、最後の結果を取り出す */
+// partial-succeededは、ノードが混雑で失敗し、やり直して最後まで進んだとき
+const FINISHED_STATUSES = ["succeeded", "partial-succeeded"];
+
+/** ストリーミングの返事から、最後の結果を取り出す。中身の形は、呼ぶ側がZodで確かめる */
 export function readOutputs(stream: string): Record<string, unknown> {
   const events = parseEvents(stream);
   const error = events.find((e) => e.event === "error");
-  if (error) throw new Error(`Difyのワークフローのエラー：${error.message}`);
+  if (error) {
+    throw new Error(`Difyのワークフローのエラー：${error.message}`);
+  }
   const finished = events.find((e) => e.event === "workflow_finished");
-  if (!finished)
+  if (!finished) {
     throw new Error("Difyのワークフローの結果が、途中で切れました");
-  const data = finished.data as {
-    status: string;
-    error?: string | null;
-    outputs?: Record<string, unknown> | null;
-  };
-  // partial-succeededは、ノードが混雑で失敗し、やり直して最後まで進んだとき。中身の形は、呼ぶ側がzodで確かめる
-  if (data.status !== "succeeded" && data.status !== "partial-succeeded") {
+  }
+  const result = workflowResultSchema.parse(finished.data);
+  if (!FINISHED_STATUSES.includes(result.status)) {
     throw new Error(
-      `Difyのワークフローが失敗しました（${data.status}）：${data.error ?? ""}`,
+      `Difyのワークフローが失敗しました（${result.status}）：${result.error ?? ""}`,
     );
   }
-  return data.outputs ?? {};
+  return result.outputs ?? {};
 }
 
 export async function runWorkflow(
-  inputs: Record<string, string>,
+  inputs: WorkflowInputs,
   { timeoutMs = 240_000, env = process.env } = {},
-) {
-  const apiKey = env.DIFY_WORKFLOW_API_KEY;
-  if (!apiKey)
-    throw new Error("DIFY_WORKFLOW_API_KEYが設定されていません（.env.local）");
+): Promise<Record<string, unknown>> {
+  const config = difyConfigFromEnv("DIFY_WORKFLOW_API_KEY", env);
   return readOutputs(
-    await postStream({
+    await postStream(config, {
       path: "/workflows/run",
-      apiKey,
-      baseUrl: env.DIFY_API_BASE_URL,
       body: { inputs, user: "sales-report-app" },
       timeoutMs,
     }),

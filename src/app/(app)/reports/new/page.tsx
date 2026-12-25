@@ -1,28 +1,27 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { ReportForm } from "@/components/report-form";
-import { today } from "@/lib/dates";
+import { Container } from "@/components/layout/container";
+import { ReportEditor } from "@/components/report/report-editor";
 import { getDb } from "@/lib/db/client";
-import { listCustomers, listDealsOf } from "@/lib/db/queries";
-import { requireMember } from "@/lib/session";
+import { reportFormOptions } from "@/lib/report-form-options";
+import { requireSales } from "@/lib/session";
+import { today } from "@/lib/today";
 
-export const metadata: Metadata = { title: "日報を書く" };
+export const metadata: Metadata = {
+  title: "日報を書く",
+  description: "その日の活動を書いて提出します。",
+};
 
 export default async function NewReportPage() {
-  const member = await requireMember();
-  if (member.role !== "sales") redirect("/reports");
-  const db = getDb();
+  const member = await requireSales();
+
   return (
-    <div className="mx-auto max-w-3xl">
-      <h1 className="mb-5 text-2xl font-semibold">日報を書く</h1>
-      <ReportForm
+    <Container className="max-w-202">
+      <ReportEditor
         reportId={null}
         initial={{ reportDate: today(), note: "", activities: [] }}
         maxDate={today()}
-        memberId={member.id}
-        customers={listCustomers(db)}
-        deals={listDealsOf(db, member.id)}
+        options={reportFormOptions(getDb(), member.id)}
       />
-    </div>
+    </Container>
   );
 }

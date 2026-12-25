@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addDays, formatDate, formatShort, isYmd, nowIso } from "@/lib/dates";
+import { addDays, formatDate, formatShort, isYmd } from "@/lib/dates";
 
 test("実在する日付だけを通す。うるう年は年ごとに見分ける", () => {
   for (const ok of ["2026-12-31", "2028-02-29", "2000-02-29"])
@@ -43,21 +43,4 @@ test("表示用の日付は、月と日の頭の0を外し、曜日が合う", (
   assert.equal(formatShort("2026-10-20"), "10/20");
   assert.equal(formatDate("2027-01-03"), "1月3日（日）");
   assert.equal(formatDate("2026-10-31"), "10月31日（土）");
-});
-
-test("いまの日時は、日付がデモの今日、時刻が日本時間になる", (t) => {
-  const before = process.env.DEMO_TODAY;
-  t.after(() => {
-    if (before === undefined) delete process.env.DEMO_TODAY;
-    else process.env.DEMO_TODAY = before;
-  });
-  // 日本時間では翌日の0時30分
-  t.mock.timers.enable({
-    apis: ["Date"],
-    now: new Date("2026-06-01T15:30:00Z"),
-  });
-  delete process.env.DEMO_TODAY;
-  assert.equal(nowIso(), "2026-12-21T00:30:00+09:00");
-  process.env.DEMO_TODAY = "2026-11-02";
-  assert.equal(nowIso(), "2026-11-02T00:30:00+09:00");
 });

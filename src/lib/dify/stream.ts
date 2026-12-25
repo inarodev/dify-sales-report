@@ -1,33 +1,28 @@
 // Difyのストリーミングの返事を受け取る。まとめて受け取る形（blocking）は、長くかかると途中で切られるので使わない
-import { DifyError } from "@/lib/dify/client";
-
-export type StreamEvent = { event: string; [key: string]: unknown };
+import "server-only";
+import { toDifyError } from "@/lib/dify/client";
+import { type DifyEvent, difyEventSchema } from "@/schemas/dify";
+import type { DifyConfig } from "@/types/dify";
 
 /** 1行ずつの「data: {...}」を読む */
-export function parseEvents(stream: string): StreamEvent[] {
+export function parseEvents(stream: string): DifyEvent[] {
   return stream
     .split("\n")
     .filter((line) => line.startsWith("data:"))
-    .map((line) => JSON.parse(line.slice(5)) as StreamEvent);
+    .map((line) => difyEventSchema.parse(JSON.parse(line.slice(5))));
 }
 
-type Options = {
+type Request = {
   path: string;
-  apiKey: string;
-  baseUrl?: string | undefined;
   body: Record<string, unknown>;
   timeoutMs: number;
 };
 
-export async function postStream({
-  path,
-  apiKey,
-  baseUrl,
-  body,
-  timeoutMs,
-}: Options): Promise<string> {
-  const base = (baseUrl || "https://api.dify.ai/v1").replace(/\/$/, "");
-  const res = await fetch(`${base}${path}`, {
+export async function postStream(
+  { apiKey, baseUrl }: DifyConfig,
+  { path, body, timeoutMs }: Request,
+): Promise<string> {
+  const res = await fetch(`${baseUrl}${path}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -37,10 +32,6 @@ export async function postStream({
     signal: AbortSignal.timeout(timeoutMs),
   });
   const text = await res.text();
-  if (!res.ok)
-    throw new DifyError(
-      `Difyのエラー（${res.status}）：${text.slice(0, 300)}`,
-      res.status,
-    );
+  if (!res.ok) throw toDifyError(res.status, text);
   return text;
 }

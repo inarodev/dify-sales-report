@@ -1,6 +1,6 @@
 // ブラウザが送ったServer Actionのリクエストを捕まえ、別の人のCookieで送り直す
 import { expect, type Page, request } from "@playwright/test";
-import type { MemberId } from "@/tests/e2e/support/app";
+import type { MemberId } from "@/types/seed";
 
 export type CapturedAction = {
   url: string;

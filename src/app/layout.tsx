@@ -1,28 +1,33 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans_JP } from "next/font/google";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/config/site";
 import "@/app/globals.css";
 
-// subsetsのlatinは、最初に読み込んでおく英数字の分。日本語は使う文字の範囲だけを読み込む
 const plex = IBM_Plex_Sans_JP({
   weight: ["400", "600"],
+  // 日本語の字は使う分だけ後から読み込まれる。先に読み込むのは英数字だけ
   subsets: ["latin"],
   variable: "--font-plex",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: { default: "営業日報", template: "%s｜営業日報" },
-  description:
-    "営業日報をAIでまとめ、上司に毎朝届ける（ポートフォリオ用の作成例）",
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
   // 手元で動かすデモなので、検索エンジンに載せない
   robots: { index: false, follow: false },
 };
 
-// LayoutProps<"/">はNext.jsが自動で作る型。childrenなどの型を自分で書かなくてよい
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className={plex.variable}>
-      <body className="min-h-dvh font-sans text-[15px] leading-relaxed">
+      <body className="min-h-dvh">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:rounded-sm focus:bg-card focus:px-4 focus:py-2"
+        >
+          本文へ移動
+        </a>
         {children}
       </body>
     </html>

@@ -1,5 +1,5 @@
 # 営業日報チャット（Difyのチャットフロー）
-# npm run build:difyで作るファイル。直接編集せず、dify/の元のファイルを直して作り直す
+# npm run build:difyで作るファイル。直接編集せず、dify/prompts/とsrc/dify/の元のファイルを直して作り直す
 
 app:
   description: 過去の営業日報に質問し、根拠の日報を付けて答える（ポートフォリオ用の作成例）

@@ -1,6 +1,10 @@
 // 社内アプリとスクリプト（ダミーデータ・評価）で共通に使う区分。
 // `as const`を付けると、配列の中身がそのまま型になる（例：ActivityTypeは"新規訪問" | "テレアポ" | ...）
 
+/** 社内アプリを使う人の役割 */
+export const ROLES = { manager: "上司", sales: "営業担当者" } as const;
+export type Role = keyof typeof ROLES;
+
 /** 日報の活動の種類 */
 export const ACTIVITY_TYPES = [
   "新規訪問",
@@ -42,6 +46,10 @@ export const JUDGEMENTS = [
   "不明",
 ] as const;
 export type Judgement = (typeof JUDGEMENTS)[number];
+
+/** Difyのワークフローに頼むことの種類。毎朝のまとめ、会議・1on1の準備、入力時のひと声 */
+export const WORKFLOW_TASKS = ["summary", "prep", "check"] as const;
+export type WorkflowTask = (typeof WORKFLOW_TASKS)[number];
 
 /** 毎朝のまとめの「気になる点」の種類 */
 export const CONCERN_TYPES = [

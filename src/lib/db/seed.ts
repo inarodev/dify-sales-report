@@ -1,24 +1,24 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { SQLInputValue } from "node:sqlite";
-import { type Db, transaction } from "@/lib/db/client";
+import { z } from "zod";
+import { transaction } from "@/lib/db/client";
+import { placeholders } from "@/lib/db/rows";
 import { SCHEMA_SQL, TABLES } from "@/lib/db/schema";
+import { type SeedRow, seedReportSchema, seedRowSchema } from "@/schemas/seed";
+import type { Db } from "@/types/db";
 
-type Row = Record<string, SQLInputValue>;
-type SeedReport = Row & { id: number; activities: Row[] };
+function readSeed<T>(name: string, rowSchema: z.ZodType<T>): T[] {
+  const path = join(process.cwd(), "data/seed", `${name}.json`);
+  return z.array(rowSchema).parse(JSON.parse(readFileSync(path, "utf8")));
+}
 
-const readSeed = <T>(name: string) =>
-  JSON.parse(
-    readFileSync(join(process.cwd(), "data/seed", `${name}.json`), "utf8"),
-  ) as T;
-
-/** 列名はシードのJSONのキーと同じ。値は「?」で渡す */
-function insertAll(db: Db, table: string, rows: Row[]) {
-  const columns = Object.keys(rows[0]!);
+/** 列名は、シードのJSONのキーと同じ */
+function insertAll(db: Db, table: string, rows: SeedRow[]) {
+  const columns = Object.keys(rows[0]);
   const statement = db.prepare(
-    `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
+    `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${placeholders(columns)})`,
   );
-  for (const row of rows) statement.run(...columns.map((c) => row[c]!));
+  for (const row of rows) statement.run(...columns.map((c) => row[c]));
 }
 
 /**
@@ -26,13 +26,13 @@ function insertAll(db: Db, table: string, rows: Row[]) {
  * ファイルは消さず表を作り直すので、開発サーバーを動かしたままでもよい
  */
 export function resetDb(db: Db) {
-  const reports = readSeed<SeedReport[]>("reports");
+  const reports = readSeed("reports", seedReportSchema);
   transaction(db, () => {
     for (const table of TABLES) db.exec(`DROP TABLE IF EXISTS ${table}`);
     db.exec(SCHEMA_SQL);
-    insertAll(db, "members", readSeed<Row[]>("members"));
-    insertAll(db, "customers", readSeed<Row[]>("customers"));
-    insertAll(db, "deals", readSeed<Row[]>("deals"));
+    insertAll(db, "members", readSeed("members", seedRowSchema));
+    insertAll(db, "customers", readSeed("customers", seedRowSchema));
+    insertAll(db, "deals", readSeed("deals", seedRowSchema));
     insertAll(
       db,
       "daily_reports",

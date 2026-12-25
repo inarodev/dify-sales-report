@@ -1,33 +1,41 @@
 // E2Eで使う、Difyの代わりのサーバー。本物の実行回数を使わず、毎回同じ答えを返す。
 // 失敗させたいときは、入力に「AI失敗」を入れる（まとめと準備は、/__modeで失敗に切り替える）
 import { createServer, type ServerResponse } from "node:http";
+import { z } from "zod";
 
-let failing = false;
+const requestSchema = z.looseObject({
+  failing: z.boolean().optional(),
+  query: z.string().optional(),
+  inputs: z.record(z.string(), z.string()).default({}),
+});
+
+let isFailing = false;
 /** 届いた依頼の記録。テストから /__calls で見る */
 let calls: { path: string; body: Record<string, unknown> }[] = [];
 
-const events = (res: ServerResponse, list: unknown[]) => {
+function sendEvents(res: ServerResponse, list: unknown[]) {
   res.writeHead(200, { "Content-Type": "text/event-stream" });
   res.end(list.map((e) => `data: ${JSON.stringify(e)}\n\n`).join(""));
-};
-const json = (res: ServerResponse, body: unknown, status = 200) => {
+}
+
+function sendJson(res: ServerResponse, body: unknown, status = 200) {
   res.writeHead(status, { "Content-Type": "application/json" });
   res.end(JSON.stringify(body));
-};
+}
 
 function outputsOf(inputs: Record<string, string>) {
   if (inputs.task === "check") {
-    const missing = inputs.reports!.includes("次のアクション：（空欄）");
+    const isMissing = inputs.reports.includes("次のアクション：（空欄）");
     return {
       check: {
-        hints: missing
+        hints: isMissing
           ? [{ activity: 1, message: "次のアクションが書かれていません" }]
           : [],
       },
     };
   }
   if (inputs.task === "prep") {
-    const kind = inputs.target!.includes("1on1") ? "聞くこと" : "決めること";
+    const kind = inputs.target.includes("1on1") ? "聞くこと" : "決めること";
     return {
       prep: {
         items: [
@@ -78,20 +86,21 @@ function outputsOf(inputs: Record<string, string>) {
 createServer(async (req, res) => {
   let text = "";
   for await (const chunk of req) text += chunk;
-  const path = req.url!.split("?")[0]!;
-  const body = text ? JSON.parse(text) : {};
-  if (path === "/__health") return json(res, {});
-  if (path === "/__calls") return json(res, calls);
+  const [path] = (req.url ?? "").split("?");
+  const body = requestSchema.parse(text ? JSON.parse(text) : {});
+  if (path === "/__health") return sendJson(res, {});
+  if (path === "/__calls") return sendJson(res, calls);
   if (path === "/__mode") {
-    failing = body.failing === true;
+    isFailing = body.failing === true;
     calls = [];
-    return json(res, {});
+    return sendJson(res, {});
   }
   calls.push({ path, body });
-  const fail = failing || text.includes("AI失敗");
+  const shouldFail = isFailing || text.includes("AI失敗");
   if (path === "/workflows/run") {
-    if (fail) return json(res, { code: "internal", message: "混雑" }, 500);
-    return events(res, [
+    if (shouldFail)
+      return sendJson(res, { code: "internal", message: "混雑" }, 500);
+    return sendEvents(res, [
       {
         event: "workflow_finished",
         data: { status: "succeeded", outputs: outputsOf(body.inputs) },
@@ -99,8 +108,9 @@ createServer(async (req, res) => {
     ]);
   }
   if (path === "/chat-messages") {
-    if (fail) return events(res, [{ event: "error", message: "混雑" }]);
-    return events(res, [
+    if (shouldFail)
+      return sendEvents(res, [{ event: "error", message: "混雑" }]);
+    return sendEvents(res, [
       {
         event: "message",
         conversation_id: "conversation-1",
@@ -115,5 +125,5 @@ createServer(async (req, res) => {
     ]);
   }
   // ナレッジのAPI。ナレッジがないことにして、同期はすぐあきらめさせる
-  return json(res, { data: [], has_more: false });
+  return sendJson(res, { data: [], has_more: false });
 }).listen(Number(process.env.FAKE_DIFY_PORT));

@@ -1,74 +1,86 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { openDb } from "@/lib/db/client";
-import { resetDb } from "@/lib/db/seed";
-import { findSummary, saveSummary } from "@/lib/db/summaries";
-import { buildMail, mailReady, mailSummary } from "@/lib/mail";
+import { test, type TestContext } from "node:test";
+import { z } from "zod";
+import { findMailConfig } from "@/config/env";
+import { saveSummary } from "@/lib/db/summary-store";
+import { mailSummary } from "@/lib/mail";
+import { buildMail } from "@/lib/mail-content";
+import { findSummary } from "@/queries/summary";
+import { seededDb } from "@/tests/support/db";
+import { mockFetch } from "@/tests/support/fetch";
 
 const DATE = "2026-12-18";
 const NOW = "2026-12-21T09:00:00+09:00";
-const env = {
+const ENV = {
   RESEND_API_KEY: "key",
   MAIL_TO: "me@example.com",
   APP_BASE_URL: "http://localhost:3000/",
 };
 
-function setup() {
-  const db = openDb(":memory:");
-  resetDb(db);
-  const concerns = [
-    {
-      type: "競合の動き" as const,
-      title: "<b>ジムラク</b>",
-      detail: "d",
-      report_ids: [342, 9999],
-    },
-  ];
-  saveSummary(
-    db,
-    DATE,
-    { overall: "全体の要約", members: [], recurring_topics: [], concerns },
-    [],
-    NOW,
-  );
-  const sent: { to: string[]; subject: string; html: string; text: string }[] =
-    [];
-  const post = (status: number) =>
-    (async (_url: unknown, init?: RequestInit) => {
-      sent.push(JSON.parse(String(init!.body)));
-      return new Response("{}", { status });
-    }) as typeof fetch;
-  return { db, sent, post };
-}
-
-test("MAIL_TOにだけ1回送り、まとめ直しても2通目は送らない", async () => {
-  const { db, sent, post } = setup();
-  await mailSummary(db, DATE, NOW, env, post(200));
-  await mailSummary(db, DATE, NOW, env, post(200));
-  assert.equal(sent.length, 1);
-  assert.deepEqual(sent[0]!.to, ["me@example.com"]);
-  assert.equal(
-    sent[0]!.subject,
-    "12月18日（金）の日報のまとめ（気になる点1件）",
-  );
-  assert.equal(findSummary(db, DATE)!.mailed_at, NOW);
+const mailSchema = z.object({
+  to: z.array(z.string()),
+  subject: z.string(),
+  html: z.string(),
 });
 
-test("本文は記号をそのままの文字として出し、ある日報にだけリンクする", async () => {
-  const { db, sent, post } = setup();
-  await mailSummary(db, DATE, NOW, env, post(200));
-  const { html } = sent[0]!;
+/** まとめを1つ保存し、Resendの代わりを用意する。sentは、送ろうとしたメール */
+function setup(t: TestContext, status = 200) {
+  const db = seededDb();
+  saveSummary(db, {
+    date: DATE,
+    digest: {
+      overall: "全体の要約",
+      members: [],
+      recurring_topics: [],
+      concerns: [
+        {
+          type: "競合の動き",
+          title: "<b>ジムラク</b>",
+          detail: "d",
+          report_ids: [342, 9999],
+        },
+      ],
+    },
+    deals: [],
+    now: NOW,
+  });
+  const calls = mockFetch(t, () => new Response("{}", { status }));
+  const send = (env: Record<string, string> = ENV) =>
+    mailSummary(db, { date: DATE, now: NOW }, env);
+  const sent = () =>
+    calls.map(({ body }) => mailSchema.parse(JSON.parse(body)));
+  return { db, send, sent };
+}
+
+test("MAIL_TOにだけ1回送り、まとめ直しても2通目は送らない", async (t) => {
+  const { db, send, sent } = setup(t);
+  await send();
+  await send();
+  const mails = sent();
+  assert.equal(mails.length, 1);
+  assert.deepEqual(mails[0].to, ["me@example.com"]);
+  assert.equal(
+    mails[0].subject,
+    "12月18日（金）の日報のまとめ（気になる点1件）",
+  );
+  assert.equal(findSummary(db, DATE)?.mailed_at, NOW);
+});
+
+test("本文は記号をそのままの文字として出し、ある日報にだけリンクする", async (t) => {
+  const { send, sent } = setup(t);
+  await send();
+  const [{ html }] = sent();
   assert.match(html, /&lt;b&gt;ジムラク/);
   assert.match(html, /http:\/\/localhost:3000\/reports\/342"/);
   assert.doesNotMatch(html, /9999/);
 });
 
-test("設定がなければ送らず、失敗したら送信済みにしない", async () => {
-  const { db, sent, post } = setup();
-  await mailSummary(db, DATE, NOW, {}, post(200));
-  assert.equal(sent.length, 0);
-  await assert.rejects(mailSummary(db, DATE, NOW, env, post(403)), /403/);
-  assert.equal(findSummary(db, DATE)!.mailed_at, null);
+test("設定がなければ送らず、失敗したら送信済みにしない", async (t) => {
+  const { db, send, sent } = setup(t, 403);
+  await send({});
+  assert.equal(sent().length, 0);
+  await assert.rejects(send(), /403/);
+  assert.equal(findSummary(db, DATE)?.mailed_at, null);
 });
 
 test("AIの書いた文は、どの欄でもHTMLとして働かない", () => {
@@ -114,7 +126,7 @@ test("気になる点がない日は、そう書いて送る", () => {
 });
 
 test("キーと宛先の両方がそろったときだけ、送る設定とみなす", () => {
-  assert.equal(mailReady(env), true);
-  assert.equal(mailReady({ ...env, MAIL_TO: "" }), false);
-  assert.equal(mailReady({ ...env, RESEND_API_KEY: undefined }), false);
+  assert.equal(findMailConfig(ENV)?.appBaseUrl, "http://localhost:3000");
+  assert.equal(findMailConfig({ ...ENV, MAIL_TO: "" }), null);
+  assert.equal(findMailConfig({ ...ENV, RESEND_API_KEY: undefined }), null);
 });

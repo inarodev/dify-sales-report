@@ -3,23 +3,20 @@
 //   prep   ：会議・1on1の準備
 //   check  ：日報を出す前のひと声
 // 日報や案件を文章にするのと、答えの確かめ（ない日報のIDを外すなど）は、社内アプリ側（src/lib/ai/）で行う
+import { difyDsl, Graph } from "@/dify/graph";
 import {
-  checkSchema,
-  digestSchema,
-  judgementsSchema,
-  prepSchema,
-} from "@/lib/ai/results";
-import {
-  difyDsl,
   end,
   gemini,
-  Graph,
   ifElse,
-  jsonSchema,
   prompt,
   start,
   structuredLlm,
 } from "@/dify/nodes";
+import { jsonSchema } from "@/lib/json-schema";
+import { WORKFLOW_TASKS } from "@/lib/domain";
+import { prepSchema } from "@/schemas/prep";
+import { checkSchema } from "@/schemas/report";
+import { digestSchema, judgementsSchema } from "@/schemas/summary";
 
 export const APP_NAME = "営業日報AIまとめ";
 
@@ -55,7 +52,7 @@ export function buildWorkflow() {
     start("開始", [
       {
         variable: "task",
-        label: "種類（summary・prep・check）",
+        label: `種類（${WORKFLOW_TASKS.join("・")}）`,
         type: "text-input",
         required: true,
         max_length: 20,
@@ -78,7 +75,7 @@ export function buildWorkflow() {
     1.5,
     ifElse(
       "種類で分ける",
-      ["summary", "prep", "check"].map((task) => [
+      WORKFLOW_TASKS.map((task) => [
         task,
         [{ selector: ["start", "task"], operator: "is", value: task }],
       ]),

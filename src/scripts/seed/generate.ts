@@ -5,66 +5,27 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { generateJson } from "@/scripts/lib/gemini";
-import { buildSchedule, weekOf, type DayPlan } from "@/scripts/seed/schedule";
-import { COMPANY, CUSTOMERS, MEMBERS, type Member } from "@/scripts/seed/world";
+import { weekdayOf } from "@/lib/dates";
+import { errorMessage } from "@/lib/error-message";
+import { jsonSchema } from "@/lib/json-schema";
+import { weekOf } from "@/scripts/seed/calendar";
 import { DEALS } from "@/scripts/seed/deals";
+import { buildSchedule } from "@/scripts/seed/schedule";
+import { COMPANY, CUSTOMERS, MEMBERS } from "@/scripts/seed/world";
+import { renderedWeekSchema } from "@/schemas/seed";
+import type { DayPlan, SeedMember } from "@/types/seed";
 
-export const CACHE_DIR = join(import.meta.dirname, "../../../data/seed/.cache");
+const CACHE_DIR = join(import.meta.dirname, "../../../data/seed/.cache");
 const MODEL = process.env.SEED_MODEL ?? "gemini-3.5-flash-lite";
 // 無料枠は1分に15回。少し余裕を持たせる
 const INTERVAL_MS = 5_000;
 /** 同時に返事を待つ数 */
 const CONCURRENCY = 6;
 
-export type RenderedActivity = {
-  no: number;
-  content: string;
-  customer_said: string;
-  next_action: string;
-};
-export type RenderedDay = {
-  date: string;
-  activities: RenderedActivity[];
-  note: string;
-};
-
-const SCHEMA = {
-  type: "object",
-  properties: {
-    days: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          date: { type: "string" },
-          activities: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                no: { type: "integer" },
-                content: { type: "string" },
-                customer_said: { type: "string" },
-                next_action: { type: "string" },
-              },
-              required: ["no", "content", "customer_said", "next_action"],
-            },
-          },
-          note: { type: "string" },
-        },
-        required: ["date", "activities", "note"],
-      },
-    },
-  },
-  required: ["days"],
-};
-
-const WEEKDAYS = "日月火水木金土";
-
 /** Geminiに渡す1週間分の予定 */
 function weekInput(days: DayPlan[]) {
   return days.map((d) => ({
-    date: `${d.date}（${WEEKDAYS[new Date(`${d.date}T00:00:00Z`).getUTCDay()]}）`,
+    date: `${d.date}（${weekdayOf(d.date)}）`,
     activities: d.activities.map((a, i) => {
       const c = CUSTOMERS.find((x) => x.id === a.customerId);
       const deal = DEALS.find((x) => x.id === a.dealId);
@@ -86,7 +47,7 @@ function weekInput(days: DayPlan[]) {
   }));
 }
 
-function systemPrompt(member: Member): string {
+function systemPrompt(member: SeedMember): string {
   const template = readFileSync(
     join(import.meta.dirname, "render-prompt.md"),
     "utf8",
@@ -104,7 +65,9 @@ function systemPrompt(member: Member): string {
 }
 
 /** 1週分の結果のファイル。keyは「m1-2026-09-21」のような、担当者と週の月曜日 */
-export const cacheFile = (key: string) => join(CACHE_DIR, `${key}.json`);
+export function cacheFile(key: string): string {
+  return join(CACHE_DIR, `${key}.json`);
+}
 
 /** 担当者・週ごとに骨組みを分ける */
 export function groupByWeek(plans: DayPlan[]): Map<string, DayPlan[]> {
@@ -127,13 +90,15 @@ async function main() {
 
   let done = 0;
   const renderWeek = async ([key, days]: [string, DayPlan[]]) => {
-    const member = MEMBERS.find((m) => m.id === days[0]!.member)!;
+    const member = MEMBERS.find((m) => m.id === days[0].member);
+    if (!member) throw new Error("担当者が見つかりません");
     const started = Date.now();
-    const result = await generateJson<{ days: RenderedDay[] }>({
+    const result = await generateJson({
       model: MODEL,
       system: systemPrompt(member),
       user: `1週間分の活動の予定です。日報をJSONで書いてください。\n\n${JSON.stringify(weekInput(days), null, 2)}`,
-      schema: SCHEMA,
+      schema: jsonSchema(renderedWeekSchema),
+      output: renderedWeekSchema,
       thinkingLevel: "low",
     });
     writeFileSync(cacheFile(key), `${JSON.stringify(result.days, null, 2)}\n`);
@@ -156,7 +121,7 @@ async function main() {
       } catch (error) {
         // 1週の失敗で、ほかの週まで止めない
         failed.push(target[0]);
-        console.error(`${target[0]}：${(error as Error).message}`);
+        console.error(`${target[0]}：${errorMessage(error)}`);
       }
     }
   };

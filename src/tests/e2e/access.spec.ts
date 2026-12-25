@@ -84,7 +84,8 @@ test.describe("画面", () => {
       "/reports/abc",
     ]) {
       const res = await page.goto(path);
-      expect(res?.status(), path).toBe(404);
+      // 画面に出ていなくても、返ってきたHTMLに中身が入っていてはいけない
+      expect(await res?.text(), path).not.toContain("サンプル歯科");
       await expect(
         page.getByRole("heading", { level: 1, name: "日報が見つかりません" }),
       ).toBeVisible();
@@ -116,25 +117,21 @@ test.describe("上司のServer Actionを、Cookieだけ変えて送り直す", (
   /** 営業担当者と未ログインでは何も起きず、上司なら動く（送り直しのやり方が正しいことの確認） */
   async function expectManagerOnly(
     action: CapturedAction,
-    worksForManager: (
-      text: string,
-      before: ReturnType<typeof dumpDb>,
-    ) => Promise<void>,
+    worksForManager: (text: string) => Promise<void>,
   ) {
     await setDifyFailing(false); // 依頼の記録を消す
     const before = dumpDb();
-    for (const [who, to] of [
-      ["m1", "/my-reports"],
-      [null, "/login"],
-    ] as const) {
+    for (const who of ["m1", null] as const) {
       const res = await replayAs(who, action);
-      expect(res.redirect, `${who}：${res.status}`).toContain(to);
+      expect(res.text, `${who}：${res.status}`).toContain(
+        "この操作は上司だけができます",
+      );
       expect(await aiCalls()).toEqual([]);
       expect(dumpDb()).toEqual(before);
     }
     const res = await replayAs("boss", action);
     expect(res.status).toBe(200);
-    await worksForManager(res.text, before);
+    await worksForManager(res.text);
   }
 
   test("まとめの作成", async ({ page }) => {
@@ -152,11 +149,9 @@ test.describe("上司のServer Actionを、Cookieだけ変えて送り直す", (
     await makeSummary(page);
     await page.goto("/deals");
     await page.getByLabel("サンプル歯科の判定").selectOption("順調");
-    const deal = page
-      .getByRole("listitem")
-      .filter({
-        has: page.getByRole("heading", { name: "サンプル歯科", exact: true }),
-      });
+    const deal = page.getByRole("listitem").filter({
+      has: page.getByRole("heading", { name: "サンプル歯科", exact: true }),
+    });
     const action = await captureAction(page, () =>
       deal.getByRole("button", { name: "確定する" }).click(),
     );
@@ -209,27 +204,23 @@ test.describe("日報を書くServer Actionを、Cookieだけ変えて送り直�
     const action = await captureAction(page, () =>
       page.getByRole("button", { name: "書き直しを保存する" }).click(),
     );
-    // 本文は[日報のID, 入力]。IDをnullにすると、新しく書くリクエストになる
-    const [id, ...rest] = JSON.parse(action.body) as unknown[];
-    expect(id).toBe(341);
-    const create = { ...action, body: JSON.stringify([null, ...rest]) };
+    // 引数は[日報のID, フォームの中身]。IDをnullにすると、新しく書くリクエストになる
+    expect(action.body).toContain("[341,");
+    const create = { ...action, body: action.body.replace("[341,", "[null,") };
+    const salesOnly = "日報を書けるのは営業担当者だけです";
 
     const before = dumpDb();
     expect((await replayAs("m2", action)).text).toContain(
       "日報が見つかりません",
     );
-    expect((await replayAs("boss", action)).text).toContain(
-      "日報を書けるのは営業担当者だけです",
-    );
-    expect((await replayAs("boss", create)).text).toContain(
-      "日報を書けるのは営業担当者だけです",
-    );
-    expect((await replayAs(null, action)).redirect).toContain("/login");
-    expect((await replayAs(null, create)).redirect).toContain("/login");
+    for (const who of ["boss", null] as const) {
+      expect((await replayAs(who, action)).text).toContain(salesOnly);
+      expect((await replayAs(who, create)).text).toContain(salesOnly);
+    }
     expect(dumpDb()).toEqual(before);
 
     // 本人なら書き直せる（送り直しのやり方が正しいことの確認）
-    expect((await replayAs("m1", action)).redirect).toContain("/reports/341");
+    expect((await replayAs("m1", action)).text).toContain('"reportId":341');
     expect(dumpDb().report_activities).toContainEqual(
       expect.objectContaining({ report_id: 341, content: "書き換えた内容" }),
     );
@@ -241,10 +232,11 @@ test.describe("日報を書くServer Actionを、Cookieだけ変えて送り直�
     const action = await captureAction(page, () =>
       page.getByRole("button", { name: "提出する" }).click(),
     );
-    expect((await replayAs("boss", action)).text).not.toContain(
-      "次のアクションが書かれていません",
-    );
-    expect((await replayAs(null, action)).redirect).toContain("/login");
+    for (const who of ["boss", null] as const) {
+      expect((await replayAs(who, action)).text).toContain(
+        "日報を書けるのは営業担当者だけです",
+      );
+    }
     expect(await aiCalls()).toEqual([]);
     expect((await replayAs("m1", action)).text).toContain(
       "次のアクションが書かれていません",

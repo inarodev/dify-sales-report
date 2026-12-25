@@ -1,17 +1,6 @@
 // 仕込んだ出来事と、評価の正解データ（どの日のまとめで、何を拾えば正解か）。
-// 日報は「日付と担当者」で指す。日報IDはシードを作るときに決まるので、generate.tsがdata/seed/events.jsonにIDを書き足す
-import type { ConcernType, Judgement } from "@/lib/domain";
-import type { MemberId } from "@/scripts/seed/world";
-
-export type ReportRef = { date: string; member: MemberId };
-
-export type PlantedEvent = {
-  id: string;
-  /** HANDOFFの「仕込んでおく出来事」のどれか */
-  kind: string;
-  description: string;
-  reports: ReportRef[];
-};
+// 日報は「日付と担当者」で指す。日報IDはシードを作るときに決まるので、build.tsがIDを足してdata/seed/events.jsonに書き出す
+import type { EvalCase, MemberId, PlantedEvent, ReportRef } from "@/types/seed";
 
 const r = (mmdd: string, member: MemberId): ReportRef => ({
   date: `2026-${mmdd}`,
@@ -102,33 +91,6 @@ export const EVENTS: PlantedEvent[] = [
 ];
 
 // ---- 評価の正解データ ----
-
-export type ExpectedConcern = {
-  id: string;
-  /** どれかの種類で出ていればよい */
-  types: ConcernType[];
-  /** 採点役のLLMに渡す、拾うべき内容 */
-  about: string;
-  /** 根拠として、このどれかの日報を挙げていること */
-  cite: ReportRef[];
-  /** falseなら、拾えていれば加点するだけ */
-  required: boolean;
-};
-
-export type ExpectedJudgement = {
-  deal: string;
-  accept: Judgement[];
-  required: boolean;
-};
-
-export type EvalCase = {
-  /** まとめる日（前日分の日報の日付） */
-  date: string;
-  concerns: ExpectedConcern[];
-  judgements: ExpectedJudgement[];
-  /** まとめに書いてはいけないこと（採点役のLLMが確かめる） */
-  mustNot: string[];
-};
 
 export const EVAL_CASES: EvalCase[] = [
   {

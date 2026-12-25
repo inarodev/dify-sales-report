@@ -1,4 +1,6 @@
-// DifyのAPIを呼ぶ共通の部品（サーバー側だけで使う。APIキーをブラウザに出さないため）
+import "server-only";
+import { difyErrorSchema } from "@/schemas/dify";
+import type { DifyConfig, DifyRequest } from "@/types/dify";
 
 export class DifyError extends Error {
   // Node.jsでそのまま動かせるよう、コンストラクターの引数でプロパティを作る書き方は使わない
@@ -11,15 +13,7 @@ export class DifyError extends Error {
   }
 }
 
-export type DifyRequest = <T>(
-  method: "GET" | "POST" | "DELETE",
-  path: string,
-  body?: unknown,
-) => Promise<T>;
-
 type Options = {
-  apiKey: string;
-  baseUrl?: string | undefined;
   /** 1回の返事を待つ時間 */
   timeoutMs?: number;
   /** やり直す前に待つ時間。空ならやり直さない */
@@ -27,51 +21,44 @@ type Options = {
   shouldRetry?: (error: DifyError) => boolean;
 };
 
-export function difyRequest({
-  apiKey,
-  baseUrl,
-  timeoutMs = 60_000,
-  retryWaitsMs = [],
-  shouldRetry,
-}: Options): DifyRequest {
-  const base = (baseUrl || "https://api.dify.ai/v1").replace(/\/$/, "");
-  return async <T>(
-    method: string,
-    path: string,
-    body?: unknown,
-  ): Promise<T> => {
+export function difyRequest(
+  { apiKey, baseUrl }: DifyConfig,
+  { timeoutMs = 60_000, retryWaitsMs = [], shouldRetry }: Options = {},
+): DifyRequest {
+  return async (schema, method, path, body) => {
     for (let attempt = 0; ; attempt++) {
-      const res = await fetch(`${base}${path}`, {
+      const res = await fetch(`${baseUrl}${path}`, {
         method,
         headers: {
           Authorization: `Bearer ${apiKey}`,
-          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+          ...(body !== undefined && { "Content-Type": "application/json" }),
         },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(timeoutMs),
       });
       const text = await res.text();
-      if (res.ok) return (text ? JSON.parse(text) : undefined) as T;
+      if (res.ok) return schema.parse(text ? JSON.parse(text) : undefined);
 
-      const error = toError(res.status, text);
+      const error = toDifyError(res.status, text);
       if (attempt >= retryWaitsMs.length || !shouldRetry?.(error)) throw error;
       await new Promise((r) => setTimeout(r, retryWaitsMs[attempt]));
     }
   };
 }
 
-function toError(status: number, text: string): DifyError {
-  let code: string | undefined;
-  let message = text.slice(0, 300);
+function parseError(text: string) {
   try {
-    const json = JSON.parse(text) as { code?: string; message?: string };
-    code = json.code;
-    message = json.message ?? message;
+    return difyErrorSchema.safeParse(JSON.parse(text)).data;
   } catch {
     // JSONでなければ、本文をそのまま使う
+    return undefined;
   }
+}
+
+export function toDifyError(status: number, text: string): DifyError {
+  const { code, message } = parseError(text) ?? {};
   return new DifyError(
-    `Difyのエラー（${status}${code ? ` ${code}` : ""}）：${message}`,
+    `Difyのエラー（${status}${code ? ` ${code}` : ""}）：${message ?? text.slice(0, 300)}`,
     status,
     code,
   );

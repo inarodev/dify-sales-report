@@ -2,8 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { SCHEMA_SQL } from "@/lib/db/schema";
-
-export type Db = DatabaseSync;
+import type { Db } from "@/types/db";
 
 // E2Eのテストでは、手元のデータを壊さないよう、APP_DB_PATHで別のファイルにする
 const DB_PATH =
@@ -22,10 +21,12 @@ export function openDb(path: string = DB_PATH): Db {
 }
 
 // 開発サーバーはファイルを直すたびにモジュールを読み直すので、globalThisに置いて同じ接続を使い回す
-const holder = globalThis as unknown as { appDb?: Db };
+declare global {
+  var appDb: Db | undefined;
+}
 
 export function getDb(): Db {
-  return (holder.appDb ??= openDb());
+  return (globalThis.appDb ??= openDb());
 }
 
 /** まとめて書き込む。途中で失敗したら、すべて元に戻す */

@@ -1,15 +1,27 @@
 // デモ用のログイン。選んだ人のIDをCookieに入れるだけで、パスワードはない
+import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { getDb } from "@/lib/db/client";
-import { findMember, type Member } from "@/lib/db/queries";
+import { findMember } from "@/queries/member";
+import type { Member } from "@/types/member";
 
-export const SESSION_COOKIE = "demo_member";
+const COOKIE = "demo_member";
 
-/** ログイン中の人。選んでいなければ、選ぶ画面に移る */
+export async function createSession(member: Member): Promise<void> {
+  (await cookies()).set(COOKIE, member.id, { httpOnly: true, sameSite: "lax" });
+}
+
+/** ログイン中の人。選んでいなければundefined */
+export const currentMember = cache(async (): Promise<Member | undefined> => {
+  const id = (await cookies()).get(COOKIE)?.value;
+  return id ? findMember(getDb(), id) : undefined;
+});
+
+/** 画面で使う。人を選んでいなければ、選ぶ画面に移る */
 export async function requireMember(): Promise<Member> {
-  const id = (await cookies()).get(SESSION_COOKIE)?.value;
-  const member = id ? findMember(getDb(), id) : undefined;
+  const member = await currentMember();
   if (!member) redirect("/login");
   return member;
 }
@@ -21,10 +33,14 @@ export async function requireManager(): Promise<Member> {
   return member;
 }
 
-/** 最初に開く画面。営業担当者は書くこと、上司は読むことから始まる */
-export const homeOf = (member: Member) =>
-  member.role === "manager" ? "/today" : "/reports/new";
+/** 営業担当者だけの画面で使う。上司が開いたら、日報の一覧に移る */
+export async function requireSales(): Promise<Member> {
+  const member = await requireMember();
+  if (member.role !== "sales") redirect("/reports");
+  return member;
+}
 
-/** 日報を見られるか。営業担当者は自分の分だけ */
-export const canRead = (member: Member, report: { member_id: string }) =>
-  member.role === "manager" || report.member_id === member.id;
+/** 最初に開く画面。営業担当者は書くこと、上司は読むことから始まる */
+export function homeOf(member: Member): string {
+  return member.role === "manager" ? "/today" : "/reports/new";
+}

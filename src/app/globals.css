@@ -1,78 +1,53 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../"); /* src/だけを調べる。ないと、docs/のルールに書いた例までCSSになる */
 
 /*
- * 色：前からある社内の業務ツールらしく、青みのある灰色と紺でまとめる
- * - navy：操作の色。ink：文字。line：罫線
- * - voice：顧客に言われたことの印。日報を流し読みするとき、最初に目に入れたい欄なので色を付ける
+ * 前からある社内の業務ツールらしく、青みのある灰色と紺でまとめる
+ * - primary：操作の色（紺）。accentは選択中や薄い塗り
+ * - warning：顧客に言われたことと、AIからの知らせの印。日報を流し読みするとき、最初に目に入れたい欄なので色を付ける
  */
 @theme {
-  --color-page: #eef1f5;
-  --color-surface: #ffffff;
-  --color-ink: #1a2433;
-  --color-ink-soft: #56627a;
-  --color-line: #d5dbe5;
-  --color-line-strong: #8592a8;
-  --color-navy: #234a86;
-  --color-navy-deep: #183663;
-  --color-navy-pale: #e4ebf6;
-  --color-voice: #b7791f;
-  --color-voice-pale: #fdf5e3;
-  --color-voice-ink: #80520f;
-  --color-ok: #1f6b45;
-  --color-ok-pale: #e5f3eb;
-  --color-danger: #b3261e;
-  --color-danger-pale: #fcebea;
+  --color-background: #eef1f5;
+  --color-foreground: #1a2433;
+  --color-card: #ffffff;
+  --color-primary: #234a86;
+  --color-primary-foreground: #ffffff;
+  --color-primary-strong: #183663;
+  --color-accent: #e4ebf6;
+  --color-muted: #eef1f5;
+  --color-muted-foreground: #56627a;
+  --color-border: #d5dbe5;
+  /* 入力欄やボタンなど、操作できる部品の枠。白地との差を3:1以上にする（WCAG 1.4.11） */
+  --color-input: #8592a8;
+  --color-warning-foreground: #80520f;
+  --color-warning-muted: #fdf5e3;
+  --color-success: #1f6b45;
+  --color-success-muted: #e5f3eb;
+  --color-destructive: #b3261e;
+  --color-destructive-muted: #fcebea;
 
   --font-sans: var(--font-plex), "Hiragino Sans", "Yu Gothic", sans-serif;
+
+  --text-base: 0.9375rem; /* 15px */
+  --text-base--line-height: 1.625;
 }
 
-html {
-  color: var(--color-ink);
-  background: var(--color-page);
-  -webkit-font-smoothing: antialiased;
-}
+@layer base {
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+  }
 
-@layer components {
-  .field {
-    width: 100%;
-    border: 1px solid var(--color-line-strong);
-    border-radius: 4px;
-    background: var(--color-surface);
-    padding: 0.5rem 0.625rem;
-  }
-  .field[aria-invalid="true"] {
-    border-color: var(--color-danger);
-  }
-  .button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--color-line-strong);
-    border-radius: 4px;
-    background: var(--color-surface);
-    padding: 0.5rem 1rem;
-    font-weight: 600;
+  button:not(:disabled) {
     cursor: pointer;
   }
-  .button:hover {
-    background: var(--color-navy-pale);
-  }
-  .button-primary {
-    border-color: var(--color-navy);
-    background: var(--color-navy);
-    color: #ffffff;
-  }
-  .button-primary:hover {
-    background: var(--color-navy-deep);
-  }
-  .button:disabled {
-    cursor: default;
-    opacity: 0.6;
-  }
-}
 
-/* キーボードで操作したとき、どこにいるかがわかるようにする */
-:focus-visible {
-  outline: 2px solid var(--color-navy);
-  outline-offset: 2px;
+  /* キーボードで操作したとき、どこにいるかがわかるようにする */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 }
