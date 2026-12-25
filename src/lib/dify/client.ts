@@ -11,7 +11,11 @@ export class DifyError extends Error {
   }
 }
 
-export type DifyRequest = <T>(method: "GET" | "POST" | "DELETE", path: string, body?: unknown) => Promise<T>;
+export type DifyRequest = <T>(
+  method: "GET" | "POST" | "DELETE",
+  path: string,
+  body?: unknown,
+) => Promise<T>;
 
 type Options = {
   apiKey: string;
@@ -23,13 +27,26 @@ type Options = {
   shouldRetry?: (error: DifyError) => boolean;
 };
 
-export function difyRequest({ apiKey, baseUrl, timeoutMs = 60_000, retryWaitsMs = [], shouldRetry }: Options): DifyRequest {
+export function difyRequest({
+  apiKey,
+  baseUrl,
+  timeoutMs = 60_000,
+  retryWaitsMs = [],
+  shouldRetry,
+}: Options): DifyRequest {
   const base = (baseUrl || "https://api.dify.ai/v1").replace(/\/$/, "");
-  return async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+  return async <T>(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<T> => {
     for (let attempt = 0; ; attempt++) {
       const res = await fetch(`${base}${path}`, {
         method,
-        headers: { Authorization: `Bearer ${apiKey}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -53,5 +70,9 @@ function toError(status: number, text: string): DifyError {
   } catch {
     // JSONでなければ、本文をそのまま使う
   }
-  return new DifyError(`Difyのエラー（${status}${code ? ` ${code}` : ""}）：${message}`, status, code);
+  return new DifyError(
+    `Difyのエラー（${status}${code ? ` ${code}` : ""}）：${message}`,
+    status,
+    code,
+  );
 }

@@ -16,8 +16,17 @@ const INTERVAL_MS = 5_000;
 /** 同時に返事を待つ数 */
 const CONCURRENCY = 6;
 
-export type RenderedActivity = { no: number; content: string; customer_said: string; next_action: string };
-export type RenderedDay = { date: string; activities: RenderedActivity[]; note: string };
+export type RenderedActivity = {
+  no: number;
+  content: string;
+  customer_said: string;
+  next_action: string;
+};
+export type RenderedDay = {
+  date: string;
+  activities: RenderedActivity[];
+  note: string;
+};
 
 const SCHEMA = {
   type: "object",
@@ -63,7 +72,9 @@ function weekInput(days: DayPlan[]) {
         no: i + 1,
         type: a.type,
         customer: c?.name ?? "なし",
-        customer_profile: c ? `${c.industry}、従業員${c.employees}名${c.contract ? "、既存のお客さん" : ""}` : "なし",
+        customer_profile: c
+          ? `${c.industry}、従業員${c.employees}名${c.contract ? "、既存のお客さん" : ""}`
+          : "なし",
         contact: c?.contact || "（わからない）",
         deal: deal ? `${deal.kind}：${deal.title}` : "なし",
         facts: a.facts,
@@ -76,7 +87,10 @@ function weekInput(days: DayPlan[]) {
 }
 
 function systemPrompt(member: Member): string {
-  const template = readFileSync(join(import.meta.dirname, "render-prompt.md"), "utf8");
+  const template = readFileSync(
+    join(import.meta.dirname, "render-prompt.md"),
+    "utf8",
+  );
   const values: Record<string, string> = {
     company: COMPANY.name,
     company_description: COMPANY.description,
@@ -106,7 +120,9 @@ async function main() {
   mkdirSync(CACHE_DIR, { recursive: true });
   const only = process.argv.slice(2);
   const groups = groupByWeek(buildSchedule());
-  const targets = [...groups.entries()].filter(([key]) => (only.length > 0 ? only.includes(key) : !existsSync(cacheFile(key))));
+  const targets = [...groups.entries()].filter(([key]) =>
+    only.length > 0 ? only.includes(key) : !existsSync(cacheFile(key)),
+  );
   console.log(`${targets.length}週分を作ります（モデル：${MODEL}）`);
 
   let done = 0;
@@ -121,7 +137,9 @@ async function main() {
       thinkingLevel: "low",
     });
     writeFileSync(cacheFile(key), `${JSON.stringify(result.days, null, 2)}\n`);
-    console.log(`[${++done}/${targets.length}] ${key}（${member.call}）${((Date.now() - started) / 1000).toFixed(0)}秒`);
+    console.log(
+      `[${++done}/${targets.length}] ${key}（${member.call}）${((Date.now() - started) / 1000).toFixed(0)}秒`,
+    );
   };
 
   // 返事を待つ間に次の週も頼む。頼み始める間隔はINTERVAL_MSより空けて、1分あたりの上限を守る
@@ -144,11 +162,15 @@ async function main() {
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
   if (failed.length > 0) {
-    console.error(`${failed.length}週分を作れませんでした。作り直すコマンド：npm run seed:generate -- ${failed.join(" ")}`);
+    console.error(
+      `${failed.length}週分を作れませんでした。作り直すコマンド：npm run seed:generate -- ${failed.join(" ")}`,
+    );
     process.exitCode = 1;
     return;
   }
-  console.log("できたら npm run seed:build で、チェックしてdata/seed/*.jsonにまとめます");
+  console.log(
+    "できたら npm run seed:build で、チェックしてdata/seed/*.jsonにまとめます",
+  );
 }
 
 if (import.meta.main) await main();

@@ -5,8 +5,19 @@ import { join } from "node:path";
 import { checkDay, tidyDay } from "@/scripts/seed/check";
 import { DEALS, type Deal } from "@/scripts/seed/deals";
 import { EVAL_CASES, EVENTS, type ReportRef } from "@/scripts/seed/events";
-import { cacheFile, groupByWeek, type RenderedDay } from "@/scripts/seed/generate";
-import { buildSchedule, dealAmount, PERIOD, weekOf, ymd, type DayPlan } from "@/scripts/seed/schedule";
+import {
+  cacheFile,
+  groupByWeek,
+  type RenderedDay,
+} from "@/scripts/seed/generate";
+import {
+  buildSchedule,
+  dealAmount,
+  PERIOD,
+  weekOf,
+  ymd,
+  type DayPlan,
+} from "@/scripts/seed/schedule";
 import { COMPANY, COMPETITORS, CUSTOMERS, MEMBERS } from "@/scripts/seed/world";
 import type { DealPhase } from "@/lib/domain";
 
@@ -38,9 +49,13 @@ function phaseOf(deal: Deal): { phase: DealPhase; closedDate: string | null } {
 function main() {
   const plans = buildSchedule();
   const groups = groupByWeek(plans);
-  const missing = [...groups.keys()].filter((key) => !existsSync(cacheFile(key)));
+  const missing = [...groups.keys()].filter(
+    (key) => !existsSync(cacheFile(key)),
+  );
   if (missing.length > 0) {
-    console.error(`まだ文章になっていない週があります（npm run seed:generate）：${missing.join(", ")}`);
+    console.error(
+      `まだ文章になっていない週があります（npm run seed:generate）：${missing.join(", ")}`,
+    );
     process.exit(1);
   }
 
@@ -48,7 +63,9 @@ function main() {
   const rendered = new Map<string, RenderedDay>();
   for (const key of groups.keys()) {
     const [member] = key.split("-");
-    const days = JSON.parse(readFileSync(cacheFile(key), "utf8")) as RenderedDay[];
+    const days = JSON.parse(
+      readFileSync(cacheFile(key), "utf8"),
+    ) as RenderedDay[];
     for (const d of days) rendered.set(`${d.date.slice(0, 10)}|${member}`, d);
   }
 
@@ -58,11 +75,24 @@ function main() {
     if (day) rendered.set(key, tidyDay(p, day));
   }
 
-  const problems = plans.flatMap((p) => checkDay(p, rendered.get(`${p.date}|${p.member}`)));
+  const problems = plans.flatMap((p) =>
+    checkDay(p, rendered.get(`${p.date}|${p.member}`)),
+  );
   if (problems.length > 0) {
-    console.error(`チェックで${problems.length}件の問題がありました。週ごとに作り直してください\n${problems.join("\n")}`);
-    const weeks = [...new Set(problems.map((p) => p.match(/^(\S+) (m\d)/)).filter(Boolean).map((m) => `${m![2]}-${weekOf(m![1]!)}`))];
-    console.error(`\n作り直すコマンド：npm run seed:generate -- ${weeks.join(" ")}`);
+    console.error(
+      `チェックで${problems.length}件の問題がありました。週ごとに作り直してください\n${problems.join("\n")}`,
+    );
+    const weeks = [
+      ...new Set(
+        problems
+          .map((p) => p.match(/^(\S+) (m\d)/))
+          .filter(Boolean)
+          .map((m) => `${m![2]}-${weekOf(m![1]!)}`),
+      ),
+    ];
+    console.error(
+      `\n作り直すコマンド：npm run seed:generate -- ${weeks.join(" ")}`,
+    );
     process.exit(1);
   }
 
@@ -71,7 +101,8 @@ function main() {
     const id = i + 1;
     reportId.set(`${p.date}|${p.member}`, id);
     const day = rendered.get(`${p.date}|${p.member}`)!;
-    const minutes = 17 * 60 + 15 + Math.floor(hash01(`${p.date}${p.member}`) * 150);
+    const minutes =
+      17 * 60 + 15 + Math.floor(hash01(`${p.date}${p.member}`) * 150);
     return {
       id,
       member_id: p.member,
@@ -84,8 +115,11 @@ function main() {
         deal_id: a.dealId,
         activity_type: a.type,
         content: day.activities[j]!.content.trim(),
-        customer_said: a.customerId ? day.activities[j]!.customer_said.trim() : "",
-        next_action: a.next === null ? "" : day.activities[j]!.next_action.trim(),
+        customer_said: a.customerId
+          ? day.activities[j]!.customer_said.trim()
+          : "",
+        next_action:
+          a.next === null ? "" : day.activities[j]!.next_action.trim(),
       })),
     };
   });
@@ -116,25 +150,53 @@ function main() {
   };
   const events = {
     period: PERIOD,
-    events: EVENTS.map((e) => ({ ...e, reports: e.reports.map((ref) => ({ ...ref, report_id: idOf(ref) })) })),
+    events: EVENTS.map((e) => ({
+      ...e,
+      reports: e.reports.map((ref) => ({ ...ref, report_id: idOf(ref) })),
+    })),
     eval_cases: EVAL_CASES.map((c) => ({
       ...c,
-      concerns: c.concerns.map((x) => ({ ...x, cite: x.cite.map((ref) => ({ ...ref, report_id: idOf(ref) })) })),
+      concerns: c.concerns.map((x) => ({
+        ...x,
+        cite: x.cite.map((ref) => ({ ...ref, report_id: idOf(ref) })),
+      })),
     })),
   };
 
-  const write = (name: string, data: unknown) => writeFileSync(join(OUT, name), `${JSON.stringify(data, null, 2)}\n`);
+  const write = (name: string, data: unknown) =>
+    writeFileSync(join(OUT, name), `${JSON.stringify(data, null, 2)}\n`);
   write("company.json", { ...COMPANY, competitors: COMPETITORS });
-  write("members.json", MEMBERS.map(({ id, name, call, role, email }) => ({ id, name, call_name: call, role, email })));
-  write("customers.json", CUSTOMERS.map((c) => ({
-    id: c.id, name: c.name, industry: c.industry, employees: c.employees, owner_id: c.owner, contact: c.contact,
-    contract_plan: c.contract?.plan ?? null, contract_users: c.contract?.users ?? null, renewal_month: c.contract?.renewal ?? null,
-  })));
+  write(
+    "members.json",
+    MEMBERS.map(({ id, name, call, role, email }) => ({
+      id,
+      name,
+      call_name: call,
+      role,
+      email,
+    })),
+  );
+  write(
+    "customers.json",
+    CUSTOMERS.map((c) => ({
+      id: c.id,
+      name: c.name,
+      industry: c.industry,
+      employees: c.employees,
+      owner_id: c.owner,
+      contact: c.contact,
+      contract_plan: c.contract?.plan ?? null,
+      contract_users: c.contract?.users ?? null,
+      renewal_month: c.contract?.renewal ?? null,
+    })),
+  );
   write("deals.json", deals);
   write("reports.json", reports);
   write("events.json", events);
   const activities = reports.reduce((n, r) => n + r.activities.length, 0);
-  console.log(`data/seed/に書き出しました：日報${reports.length}件（活動${activities}件）、案件${deals.length}件、顧客${CUSTOMERS.length}社`);
+  console.log(
+    `data/seed/に書き出しました：日報${reports.length}件（活動${activities}件）、案件${deals.length}件、顧客${CUSTOMERS.length}社`,
+  );
 }
 
 main();

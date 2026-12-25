@@ -22,7 +22,8 @@ export async function requireManager(): Promise<Member> {
 }
 
 /** 最初に開く画面。営業担当者は書くこと、上司は読むことから始まる */
-export const homeOf = (member: Member) => (member.role === "manager" ? "/today" : "/reports/new");
+export const homeOf = (member: Member) =>
+  member.role === "manager" ? "/today" : "/reports/new";
 
 /** 日報を見られるか。営業担当者は自分の分だけ */
 export const canRead = (member: Member, report: { member_id: string }) =>

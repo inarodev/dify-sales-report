@@ -2,7 +2,13 @@
 import { useState, useTransition } from "react";
 import { summarizePreviousDay } from "@/app/(app)/manager-actions";
 
-export function SummarizeButton({ label, primary }: { label: string; primary: boolean }) {
+export function SummarizeButton({
+  label,
+  primary,
+}: {
+  label: string;
+  primary: boolean;
+}) {
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   return (

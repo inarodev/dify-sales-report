@@ -18,21 +18,60 @@ const json = (res: ServerResponse, body: unknown, status = 200) => {
 function outputsOf(inputs: Record<string, string>) {
   if (inputs.task === "check") {
     const missing = inputs.reports!.includes("次のアクション：（空欄）");
-    return { check: { hints: missing ? [{ activity: 1, message: "次のアクションが書かれていません" }] : [] } };
+    return {
+      check: {
+        hints: missing
+          ? [{ activity: 1, message: "次のアクションが書かれていません" }]
+          : [],
+      },
+    };
   }
   if (inputs.task === "prep") {
     const kind = inputs.target!.includes("1on1") ? "聞くこと" : "決めること";
-    return { prep: { items: [{ kind, title: `${inputs.target}の話題`, detail: "日報の事実", report_ids: [344] }] } };
+    return {
+      prep: {
+        items: [
+          {
+            kind,
+            title: `${inputs.target}の話題`,
+            detail: "日報の事実",
+            report_ids: [344],
+          },
+        ],
+      },
+    };
   }
   return {
     digest: {
       overall: "全体の要約の文章です。",
-      members: [{ name: "小池 健一", summary: "小池さんの要約です。", report_ids: [344] }],
+      members: [
+        {
+          name: "小池 健一",
+          summary: "小池さんの要約です。",
+          report_ids: [344],
+        },
+      ],
       recurring_topics: [],
       // 9999はない日報。画面にリンクが出ないことを確かめるため
-      concerns: [{ type: "先方の体制の変化", title: "サンプル物流の部長の異動", detail: "異動の話がある。", report_ids: [344, 9999] }],
+      concerns: [
+        {
+          type: "先方の体制の変化",
+          title: "サンプル物流の部長の異動",
+          detail: "異動の話がある。",
+          report_ids: [344, 9999],
+        },
+      ],
     },
-    judgements: { deals: [{ deal_id: "d11", judgement: "失注しそう", reason: "競合と比べられている。", report_ids: [342] }] },
+    judgements: {
+      deals: [
+        {
+          deal_id: "d11",
+          judgement: "失注しそう",
+          reason: "競合と比べられている。",
+          report_ids: [342],
+        },
+      ],
+    },
   };
 }
 
@@ -52,13 +91,26 @@ createServer(async (req, res) => {
   const fail = failing || text.includes("AI失敗");
   if (path === "/workflows/run") {
     if (fail) return json(res, { code: "internal", message: "混雑" }, 500);
-    return events(res, [{ event: "workflow_finished", data: { status: "succeeded", outputs: outputsOf(body.inputs) } }]);
+    return events(res, [
+      {
+        event: "workflow_finished",
+        data: { status: "succeeded", outputs: outputsOf(body.inputs) },
+      },
+    ]);
   }
   if (path === "/chat-messages") {
     if (fail) return events(res, [{ event: "error", message: "混雑" }]);
     return events(res, [
-      { event: "message", conversation_id: "conversation-1", answer: `「${body.query}」への答えです` },
-      { event: "message", conversation_id: "conversation-1", answer: "【日報ID:344】。" },
+      {
+        event: "message",
+        conversation_id: "conversation-1",
+        answer: `「${body.query}」への答えです`,
+      },
+      {
+        event: "message",
+        conversation_id: "conversation-1",
+        answer: "【日報ID:344】。",
+      },
       { event: "message_end", conversation_id: "conversation-1" },
     ]);
   }

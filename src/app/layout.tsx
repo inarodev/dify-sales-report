@@ -12,7 +12,8 @@ const plex = IBM_Plex_Sans_JP({
 
 export const metadata: Metadata = {
   title: { default: "営業日報", template: "%s｜営業日報" },
-  description: "営業日報をAIでまとめ、上司に毎朝届ける（ポートフォリオ用の作成例）",
+  description:
+    "営業日報をAIでまとめ、上司に毎朝届ける（ポートフォリオ用の作成例）",
   // 手元で動かすデモなので、検索エンジンに載せない
   robots: { index: false, follow: false },
 };
@@ -21,7 +22,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className={plex.variable}>
-      <body className="min-h-dvh font-sans text-[15px] leading-relaxed">{children}</body>
+      <body className="min-h-dvh font-sans text-[15px] leading-relaxed">
+        {children}
+      </body>
     </html>
   );
 }

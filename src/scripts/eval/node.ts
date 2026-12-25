@@ -8,18 +8,32 @@ type LlmData = {
   prompt_template: { role: string; text: string }[];
   structured_output: { schema: Record<string, unknown> };
 };
-const nodes = buildWorkflow().workflow.graph.nodes as unknown as { id: string; data: LlmData }[];
+const nodes = buildWorkflow().workflow.graph.nodes as unknown as {
+  id: string;
+  data: LlmData;
+}[];
 
 /** DSLのLLMノードを、変数を埋めてGeminiで動かす */
-export function runNode(id: string, inputs: Record<string, string>): Promise<unknown> {
-  const { model, prompt_template, structured_output } = nodes.find((n) => n.id === id)!.data;
+export function runNode(
+  id: string,
+  inputs: Record<string, string>,
+): Promise<unknown> {
+  const { model, prompt_template, structured_output } = nodes.find(
+    (n) => n.id === id,
+  )!.data;
   const text = (role: string) =>
-    prompt_template.find((p) => p.role === role)!.text.replace(/\{\{#start\.(\w+)#\}\}/g, (_, name: string) => inputs[name] ?? "");
+    prompt_template
+      .find((p) => p.role === role)!
+      .text.replace(
+        /\{\{#start\.(\w+)#\}\}/g,
+        (_, name: string) => inputs[name] ?? "",
+      );
   return generateJson({
     model: model.name,
     system: text("system"),
     user: text("user"),
     schema: structured_output.schema,
-    thinkingLevel: model.completion_params.thinking_level.toLowerCase() as "low",
+    thinkingLevel:
+      model.completion_params.thinking_level.toLowerCase() as "low",
   });
 }

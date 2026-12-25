@@ -5,7 +5,11 @@ import { SourceLink } from "@/components/source-links";
 
 type Turn = { question: string; result: ChatResult | null };
 
-const EXAMPLES = ["サンプル観光バスの件、どうなってる？", "先月、栗田さんが失注した案件と理由は？", "領収書の読み取りに困っているお客さんは？"];
+const EXAMPLES = [
+  "サンプル観光バスの件、どうなってる？",
+  "先月、栗田さんが失注した案件と理由は？",
+  "領収書の読み取りに困っているお客さんは？",
+];
 
 export function ChatPanel() {
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -19,10 +23,15 @@ export function ChatPanel() {
     setQuery("");
     setTurns((list) => [...list, { question, result: null }]);
     startTransition(async () => {
-      const result = await askReports({ query: question, conversationId: conversationId.current });
+      const result = await askReports({
+        query: question,
+        conversationId: conversationId.current,
+      });
       if (result.ok) conversationId.current = result.conversationId;
       else setQuery(question);
-      setTurns((list) => list.map((t, i) => (i === list.length - 1 ? { ...t, result } : t)));
+      setTurns((list) =>
+        list.map((t, i) => (i === list.length - 1 ? { ...t, result } : t)),
+      );
     });
   }
 
@@ -32,7 +41,11 @@ export function ChatPanel() {
         <ul className="mb-5 flex flex-wrap gap-3">
           {EXAMPLES.map((q) => (
             <li key={q}>
-              <button type="button" className="button text-left font-normal" onClick={() => ask(q)}>
+              <button
+                type="button"
+                className="button text-left font-normal"
+                onClick={() => ask(q)}
+              >
                 {q}
               </button>
             </li>
@@ -43,7 +56,9 @@ export function ChatPanel() {
       <div role="log" className="space-y-6">
         {turns.map((turn, i) => (
           <div key={i}>
-            <p className="ml-auto w-fit max-w-[85%] rounded bg-navy px-4 py-2 break-words whitespace-pre-wrap text-white">{turn.question}</p>
+            <p className="ml-auto w-fit max-w-[85%] rounded bg-navy px-4 py-2 break-words whitespace-pre-wrap text-white">
+              {turn.question}
+            </p>
             <div className="mt-3 rounded border border-line bg-surface px-5 py-4 break-words whitespace-pre-wrap">
               {turn.result === null ? (
                 <span className="text-ink-soft">日報を探しています</span>
@@ -63,7 +78,13 @@ export function ChatPanel() {
           ask(query);
         }}
       >
-        <input aria-label="質問" className="field" maxLength={500} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input
+          aria-label="質問"
+          className="field"
+          maxLength={500}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
         <button className="button button-primary shrink-0" disabled={pending}>
           質問する
         </button>

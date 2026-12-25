@@ -13,10 +13,18 @@ export default async function ChartsPage() {
   const db = getDb();
   const lost = listClosedDeals(db, "失注", today());
   // 追加と更新は、もともと取引のあるお客さんで進み方が違うので、新規だけで比べる
-  const won = listClosedDeals(db, "受注", today()).filter((d) => d.kind === "新規");
+  const won = listClosedDeals(db, "受注", today()).filter(
+    (d) => d.kind === "新規",
+  );
 
-  const reasons: BarRow[] = [...Map.groupBy(lost, (d) => d.lost_reason ?? "その他")]
-    .map(([label, deals]) => ({ label, value: deals.length, detail: deals.map((d) => d.customer_name).join("\n") }))
+  const reasons: BarRow[] = [
+    ...Map.groupBy(lost, (d) => d.lost_reason ?? "その他"),
+  ]
+    .map(([label, deals]) => ({
+      label,
+      value: deals.length,
+      detail: deals.map((d) => d.customer_name).join("\n"),
+    }))
     .sort((a, b) => b.value - a.value);
   const days: BarRow[] = won
     .map((d) => ({
@@ -30,15 +38,24 @@ export default async function ChartsPage() {
   return (
     <>
       <h1 className="text-2xl font-semibold">グラフ</h1>
-      <p className="mt-1 text-sm text-ink-soft">10月から12月に受注・失注した案件の集計です。AIは使っていません。</p>
+      <p className="mt-1 text-sm text-ink-soft">
+        10月から12月に受注・失注した案件の集計です。AIは使っていません。
+      </p>
 
       <section className="mt-8">
         <h2 className="text-xl font-semibold">失注の理由（{lost.length}件）</h2>
         <div className="mt-3 rounded border border-line bg-surface p-5">
           <HorizontalBars rows={reasons} unit="件" />
-          <p className="mt-5 text-sm text-ink-soft sm:hidden">表は横に動かせます</p>
+          <p className="mt-5 text-sm text-ink-soft sm:hidden">
+            表は横に動かせます
+          </p>
           {/* 幅が狭いと横にスクロールするので、tabIndexでキーボードでも移れるようにする */}
-          <div role="region" aria-label="失注した案件の表" tabIndex={0} className="mt-2 overflow-x-auto sm:mt-5">
+          <div
+            role="region"
+            aria-label="失注した案件の表"
+            tabIndex={0}
+            className="mt-2 overflow-x-auto sm:mt-5"
+          >
             <table className="w-full min-w-[40rem] text-left text-sm">
               <thead className="border-b border-line text-ink-soft">
                 <tr>
@@ -52,10 +69,18 @@ export default async function ChartsPage() {
               <tbody className="divide-y divide-line">
                 {lost.map((d) => (
                   <tr key={d.id} className="align-top">
-                    <td className="py-2 pr-4 whitespace-nowrap">{formatShort(d.closed_date)}</td>
-                    <td className="py-2 pr-4 whitespace-nowrap">{d.customer_name}</td>
-                    <td className="py-2 pr-4 whitespace-nowrap">{d.member_name}</td>
-                    <td className="py-2 pr-4 whitespace-nowrap">{d.lost_reason}</td>
+                    <td className="py-2 pr-4 whitespace-nowrap">
+                      {formatShort(d.closed_date)}
+                    </td>
+                    <td className="py-2 pr-4 whitespace-nowrap">
+                      {d.customer_name}
+                    </td>
+                    <td className="py-2 pr-4 whitespace-nowrap">
+                      {d.member_name}
+                    </td>
+                    <td className="py-2 pr-4 whitespace-nowrap">
+                      {d.lost_reason}
+                    </td>
                     <td className="py-2">{d.lost_detail}</td>
                   </tr>
                 ))}
@@ -66,7 +91,9 @@ export default async function ChartsPage() {
       </section>
 
       <section className="mt-8">
-        <h2 className="text-xl font-semibold">初回訪問から受注までの日数（新規{won.length}件）</h2>
+        <h2 className="text-xl font-semibold">
+          初回訪問から受注までの日数（新規{won.length}件）
+        </h2>
         <div className="mt-3 rounded border border-line bg-surface p-5">
           {mid === null ? (
             <p>新規の受注はまだありません。</p>

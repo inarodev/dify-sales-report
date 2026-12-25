@@ -4,7 +4,8 @@ import { resetDb } from "@/lib/db/seed";
 
 const db = openDb();
 resetDb(db);
-const count = (table: string) => (db.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
+const count = (table: string) =>
+  (db.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
 console.log(
   `DBを初期状態に戻しました：日報${count("daily_reports")}件（活動${count("report_activities")}件）、案件${count("deals")}件、顧客${count("customers")}社`,
 );

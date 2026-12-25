@@ -7,14 +7,23 @@ export function SourceLink({ id, refs }: { id: number; refs: ReportRefs }) {
   const ref = refs[id];
   if (!ref) return null;
   return (
-    <Link href={`/reports/${id}`} className="text-sm whitespace-nowrap text-navy underline underline-offset-4">
+    <Link
+      href={`/reports/${id}`}
+      className="text-sm whitespace-nowrap text-navy underline underline-offset-4"
+    >
       {formatShort(ref.date)} {ref.name}
     </Link>
   );
 }
 
 /** 「もとの日報」の並び。AIの文章が正しいか、すぐ確かめられるようにする */
-export function SourceLinks({ ids, refs }: { ids: number[]; refs: ReportRefs }) {
+export function SourceLinks({
+  ids,
+  refs,
+}: {
+  ids: number[];
+  refs: ReportRefs;
+}) {
   const known = ids.filter((id) => refs[id]);
   if (known.length === 0) return null;
   return (

@@ -18,7 +18,11 @@ const MENU = {
 };
 
 /** ログインした後の画面に共通の枠。(app)のかっこは、URLに出ないフォルダの印 */
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const member = await requireMember();
   return (
     <>
@@ -36,7 +40,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </nav>
           <p className="ml-auto flex items-center gap-4 py-3 text-sm">
             <span>
-              {member.name}（{member.role === "manager" ? "上司" : "営業担当者"}）
+              {member.name}（{member.role === "manager" ? "上司" : "営業担当者"}
+              ）
             </span>
             <Link href="/login" className="underline underline-offset-4">
               切り替える

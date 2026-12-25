@@ -1,21 +1,38 @@
 // 毎朝のまとめをメールで送る（Resend）。送り先は.env.localのMAIL_TOの1か所だけで、DBのアドレス（架空）には送らない
 import { formatDate, formatShort } from "@/lib/dates";
 import type { Db } from "@/lib/db/client";
-import { findSummary, markMailed, type ReportRefs, reportRefs, type Summary } from "@/lib/db/summaries";
+import {
+  findSummary,
+  markMailed,
+  type ReportRefs,
+  reportRefs,
+  type Summary,
+} from "@/lib/db/summaries";
 
 type Env = Record<string, string | undefined>;
 export type Mail = { subject: string; html: string; text: string };
 
 const escapeHtml = (s: string) =>
-  s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+  s
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 
 /** メールの件名と本文。メールソフトはCSSのファイルを読まないので、styleを直接書く */
-export function buildMail(summary: Summary, refs: ReportRefs, baseUrl: string): Mail {
+export function buildMail(
+  summary: Summary,
+  refs: ReportRefs,
+  baseUrl: string,
+): Mail {
   const url = `${baseUrl}/today`;
   const sources = (ids: number[]) =>
     ids
       .filter((id) => refs[id])
-      .map((id) => `<a href="${baseUrl}/reports/${id}" style="color:#234a86">${formatShort(refs[id]!.date)} ${escapeHtml(refs[id]!.name)}</a>`)
+      .map(
+        (id) =>
+          `<a href="${baseUrl}/reports/${id}" style="color:#234a86">${formatShort(refs[id]!.date)} ${escapeHtml(refs[id]!.name)}</a>`,
+      )
       .join("　");
   const concerns = summary.concerns
     .map(
@@ -49,23 +66,47 @@ ${concerns ? `<table role="presentation" style="width:100%;border-collapse:colla
 }
 
 /** メールの設定があるか。なければ送らずに進める */
-export const mailReady = (env: Env = process.env) => Boolean(env.RESEND_API_KEY && env.MAIL_TO);
+export const mailReady = (env: Env = process.env) =>
+  Boolean(env.RESEND_API_KEY && env.MAIL_TO);
 
 /**
  * まとめをメールで送り、送った日時を残す。同じ日のまとめは1回だけ送る（まとめ直しても、もう送らない）。
  * postは、テストで本物の代わりを渡すため
  */
-export async function mailSummary(db: Db, date: string, now: string, env: Env = process.env, post: typeof fetch = fetch): Promise<void> {
+export async function mailSummary(
+  db: Db,
+  date: string,
+  now: string,
+  env: Env = process.env,
+  post: typeof fetch = fetch,
+): Promise<void> {
   const summary = findSummary(db, date);
   if (!summary || summary.mailed_at || !mailReady(env)) return;
-  const refs = reportRefs(db, summary.concerns.flatMap((c) => c.report_ids));
-  const mail = buildMail(summary, refs, (env.APP_BASE_URL || "http://localhost:3000").replace(/\/$/, ""));
+  const refs = reportRefs(
+    db,
+    summary.concerns.flatMap((c) => c.report_ids),
+  );
+  const mail = buildMail(
+    summary,
+    refs,
+    (env.APP_BASE_URL || "http://localhost:3000").replace(/\/$/, ""),
+  );
   const res = await post("https://api.resend.com/emails", {
     method: "POST",
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: env.MAIL_FROM || "営業日報 <onboarding@resend.dev>", to: [env.MAIL_TO], ...mail }),
+    headers: {
+      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: env.MAIL_FROM || "営業日報 <onboarding@resend.dev>",
+      to: [env.MAIL_TO],
+      ...mail,
+    }),
     signal: AbortSignal.timeout(20_000),
   });
-  if (!res.ok) throw new Error(`Resendのエラー（${res.status}）：${(await res.text()).slice(0, 300)}`);
+  if (!res.ok)
+    throw new Error(
+      `Resendのエラー（${res.status}）：${(await res.text()).slice(0, 300)}`,
+    );
   markMailed(db, date, now);
 }

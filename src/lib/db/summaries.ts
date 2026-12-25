@@ -34,45 +34,84 @@ export type ReportRefs = Record<number, ReportRef>;
 
 /** 「前日分」の日付。土日や休みをとばすため、dateより前で日報がある最後の日にする */
 export const previousReportDate = (db: Db, date: string) =>
-  get<{ d: string | null }>(db, "SELECT max(report_date) AS d FROM daily_reports WHERE report_date < ?", date)?.d ?? null;
+  get<{ d: string | null }>(
+    db,
+    "SELECT max(report_date) AS d FROM daily_reports WHERE report_date < ?",
+    date,
+  )?.d ?? null;
 
 /** まとめを保存する。同じ日を作り直したときは上書きするが、上司が確定した判定は残す */
-export function saveSummary(db: Db, date: string, digest: Digest, deals: Judgements["deals"], now: string) {
+export function saveSummary(
+  db: Db,
+  date: string,
+  digest: Digest,
+  deals: Judgements["deals"],
+  now: string,
+) {
   transaction(db, () => {
     db.prepare(
       `INSERT INTO daily_summaries (target_date, overall, member_summaries, concerns, created_at) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (target_date) DO UPDATE SET overall = excluded.overall, member_summaries = excluded.member_summaries,
          concerns = excluded.concerns, created_at = excluded.created_at`,
-    ).run(date, digest.overall, JSON.stringify(digest.members), JSON.stringify(digest.concerns), now);
-    db.prepare("DELETE FROM deal_assessments WHERE target_date = ? AND confirmed_at IS NULL").run(date);
+    ).run(
+      date,
+      digest.overall,
+      JSON.stringify(digest.members),
+      JSON.stringify(digest.concerns),
+      now,
+    );
+    db.prepare(
+      "DELETE FROM deal_assessments WHERE target_date = ? AND confirmed_at IS NULL",
+    ).run(date);
     const statement = db.prepare(
       `INSERT INTO deal_assessments (deal_id, target_date, ai_judgement, ai_reason, evidence_report_ids) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (deal_id, target_date) DO UPDATE SET ai_judgement = excluded.ai_judgement, ai_reason = excluded.ai_reason,
          evidence_report_ids = excluded.evidence_report_ids`,
     );
-    for (const d of deals) statement.run(d.deal_id, date, d.judgement, d.reason, JSON.stringify(d.report_ids));
+    for (const d of deals)
+      statement.run(
+        d.deal_id,
+        date,
+        d.judgement,
+        d.reason,
+        JSON.stringify(d.report_ids),
+      );
   });
 }
 
 export function findSummary(db: Db, date: string): Summary | undefined {
-  const row = get<Omit<Summary, "members" | "concerns"> & { member_summaries: string; concerns: string }>(
+  const row = get<
+    Omit<Summary, "members" | "concerns"> & {
+      member_summaries: string;
+      concerns: string;
+    }
+  >(
     db,
     "SELECT target_date, overall, member_summaries, concerns, created_at, mailed_at FROM daily_summaries WHERE target_date = ?",
     date,
   );
   if (!row) return undefined;
   const { member_summaries, concerns, ...rest } = row;
-  return { ...rest, members: JSON.parse(member_summaries), concerns: JSON.parse(concerns) };
+  return {
+    ...rest,
+    members: JSON.parse(member_summaries),
+    concerns: JSON.parse(concerns),
+  };
 }
 
 /** まとめをメールで送った日時を残す */
 export function markMailed(db: Db, date: string, now: string) {
-  db.prepare("UPDATE daily_summaries SET mailed_at = ? WHERE target_date = ?").run(now, date);
+  db.prepare(
+    "UPDATE daily_summaries SET mailed_at = ? WHERE target_date = ?",
+  ).run(now, date);
 }
 
 /** まとめがある日。新しい順 */
 export const listSummaryDates = (db: Db) =>
-  all<{ d: string }>(db, "SELECT target_date AS d FROM daily_summaries ORDER BY target_date DESC").map((r) => r.d);
+  all<{ d: string }>(
+    db,
+    "SELECT target_date AS d FROM daily_summaries ORDER BY target_date DESC",
+  ).map((r) => r.d);
 
 export const listAssessments = (db: Db, date: string): Assessment[] =>
   all<Omit<Assessment, "report_ids"> & { evidence_report_ids: string }>(
@@ -85,12 +124,24 @@ export const listAssessments = (db: Db, date: string): Assessment[] =>
      JOIN members m ON m.id = d.member_id
      WHERE s.target_date = ? ORDER BY s.deal_id`,
     date,
-  ).map(({ evidence_report_ids, ...row }) => ({ ...row, report_ids: JSON.parse(evidence_report_ids) }));
+  ).map(({ evidence_report_ids, ...row }) => ({
+    ...row,
+    report_ids: JSON.parse(evidence_report_ids),
+  }));
 
 /** 上司が判定を確定する。その案件の判定がなければfalse */
-export function confirmAssessment(db: Db, dealId: string, date: string, judgement: Judgement, note: string, now: string): boolean {
+export function confirmAssessment(
+  db: Db,
+  dealId: string,
+  date: string,
+  judgement: Judgement,
+  note: string,
+  now: string,
+): boolean {
   const { changes } = db
-    .prepare("UPDATE deal_assessments SET confirmed_judgement = ?, confirmed_note = ?, confirmed_at = ? WHERE deal_id = ? AND target_date = ?")
+    .prepare(
+      "UPDATE deal_assessments SET confirmed_judgement = ?, confirmed_note = ?, confirmed_at = ? WHERE deal_id = ? AND target_date = ?",
+    )
     .run(judgement, note, now, dealId, date);
   return Number(changes) > 0;
 }
@@ -104,7 +155,9 @@ export function reportRefs(db: Db, ids: number[]): ReportRefs {
      WHERE r.id IN (${unique.map(() => "?").join(", ")})`,
     ...unique,
   );
-  return Object.fromEntries(rows.map(({ id, date, name }) => [id, { date, name }]));
+  return Object.fromEntries(
+    rows.map(({ id, date, name }) => [id, { date, name }]),
+  );
 }
 
 export type ClosedDeal = {
@@ -121,7 +174,11 @@ export type ClosedDeal = {
 };
 
 /** 受注・失注した案件。daysは初回訪問からの日数 */
-export const listClosedDeals = (db: Db, phase: "受注" | "失注", today: string) =>
+export const listClosedDeals = (
+  db: Db,
+  phase: "受注" | "失注",
+  today: string,
+) =>
   all<ClosedDeal>(
     db,
     `SELECT d.id, d.kind, d.title, c.name AS customer_name, m.name AS member_name, d.first_visit_date, d.closed_date,

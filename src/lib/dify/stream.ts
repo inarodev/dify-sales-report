@@ -11,17 +11,36 @@ export function parseEvents(stream: string): StreamEvent[] {
     .map((line) => JSON.parse(line.slice(5)) as StreamEvent);
 }
 
-type Options = { path: string; apiKey: string; baseUrl?: string | undefined; body: Record<string, unknown>; timeoutMs: number };
+type Options = {
+  path: string;
+  apiKey: string;
+  baseUrl?: string | undefined;
+  body: Record<string, unknown>;
+  timeoutMs: number;
+};
 
-export async function postStream({ path, apiKey, baseUrl, body, timeoutMs }: Options): Promise<string> {
+export async function postStream({
+  path,
+  apiKey,
+  baseUrl,
+  body,
+  timeoutMs,
+}: Options): Promise<string> {
   const base = (baseUrl || "https://api.dify.ai/v1").replace(/\/$/, "");
   const res = await fetch(`${base}${path}`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify({ ...body, response_mode: "streaming" }),
     signal: AbortSignal.timeout(timeoutMs),
   });
   const text = await res.text();
-  if (!res.ok) throw new DifyError(`Difyのエラー（${res.status}）：${text.slice(0, 300)}`, res.status);
+  if (!res.ok)
+    throw new DifyError(
+      `Difyのエラー（${res.status}）：${text.slice(0, 300)}`,
+      res.status,
+    );
   return text;
 }

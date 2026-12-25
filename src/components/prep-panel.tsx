@@ -17,8 +17,15 @@ export function PrepPanel({ targets }: { targets: Target[] }) {
     <>
       <div className="mt-5 flex flex-wrap items-end gap-3">
         <label className="w-64">
-          <span className="mb-1 block text-sm font-semibold">何の準備をしますか</span>
-          <select className="field" value={target} disabled={pending} onChange={(e) => setTarget(e.target.value)}>
+          <span className="mb-1 block text-sm font-semibold">
+            何の準備をしますか
+          </span>
+          <select
+            className="field"
+            value={target}
+            disabled={pending}
+            onChange={(e) => setTarget(e.target.value)}
+          >
             {targets.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.label}
@@ -36,7 +43,11 @@ export function PrepPanel({ targets }: { targets: Target[] }) {
             })
           }
         >
-          {pending ? "日報を読んでいます" : result?.ok ? "作り直す" : "準備を作る"}
+          {pending
+            ? "日報を読んでいます"
+            : result?.ok
+              ? "作り直す"
+              : "準備を作る"}
         </button>
         {pending && (
           <p role="status" className="py-2 text-sm text-ink-soft">
@@ -53,11 +64,18 @@ export function PrepPanel({ targets }: { targets: Target[] }) {
       {result?.ok && (
         <section className="mt-8">
           <h2 className="text-xl font-semibold">{label}</h2>
-          {result.items.length === 0 && <p className="mt-3">日報から挙げられる話題がありませんでした。</p>}
+          {result.items.length === 0 && (
+            <p className="mt-3">日報から挙げられる話題がありませんでした。</p>
+          )}
           <ol className="mt-3 divide-y divide-line rounded border border-line bg-surface px-5">
             {result.items.map((item, i) => (
-              <li key={i} className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[7rem_1fr]">
-                <p className="text-sm font-semibold text-navy sm:pt-0.5">{item.kind}</p>
+              <li
+                key={i}
+                className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[7rem_1fr]"
+              >
+                <p className="text-sm font-semibold text-navy sm:pt-0.5">
+                  {item.kind}
+                </p>
                 <div className="min-w-0">
                   <h3 className="font-semibold">{item.title}</h3>
                   <p className="mt-1">{item.detail}</p>

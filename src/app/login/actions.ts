@@ -8,6 +8,9 @@ import { homeOf, SESSION_COOKIE } from "@/lib/session";
 export async function login(formData: FormData) {
   const member = findMember(getDb(), String(formData.get("memberId")));
   if (!member) redirect("/login");
-  (await cookies()).set(SESSION_COOKIE, member.id, { httpOnly: true, sameSite: "lax" });
+  (await cookies()).set(SESSION_COOKIE, member.id, {
+    httpOnly: true,
+    sameSite: "lax",
+  });
   redirect(homeOf(member));
 }

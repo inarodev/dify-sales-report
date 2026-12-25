@@ -11,7 +11,9 @@ export const metadata: Metadata = { title: "自分の日報" };
 
 const PAGE_SIZE = 10;
 
-export default async function MyReportsPage({ searchParams }: PageProps<"/my-reports">) {
+export default async function MyReportsPage({
+  searchParams,
+}: PageProps<"/my-reports">) {
   const member = await requireMember();
   if (member.role === "manager") redirect("/reports");
 
@@ -29,8 +31,18 @@ export default async function MyReportsPage({ searchParams }: PageProps<"/my-rep
           日報を書く
         </Link>
       </div>
-      <ReportList reports={listReports(db, filter, { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE })} showMember={false} />
-      <Pager page={page} pageCount={pageCount} hrefOf={(p) => reportListHref("/my-reports", {}, p)} />
+      <ReportList
+        reports={listReports(db, filter, {
+          limit: PAGE_SIZE,
+          offset: (page - 1) * PAGE_SIZE,
+        })}
+        showMember={false}
+      />
+      <Pager
+        page={page}
+        pageCount={pageCount}
+        hrefOf={(p) => reportListHref("/my-reports", {}, p)}
+      />
     </>
   );
 }

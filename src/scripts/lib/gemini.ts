@@ -25,7 +25,9 @@ export async function generateJson<T>(opts: Options): Promise<T> {
     generationConfig: {
       responseMimeType: "application/json",
       responseJsonSchema: opts.schema,
-      ...(opts.thinkingLevel ? { thinkingConfig: { thinkingLevel: opts.thinkingLevel } } : {}),
+      ...(opts.thinkingLevel
+        ? { thinkingConfig: { thinkingLevel: opts.thinkingLevel } }
+        : {}),
     },
   };
   for (let attempt = 0; ; attempt++) {
@@ -40,24 +42,35 @@ export async function generateJson<T>(opts: Options): Promise<T> {
     } catch (error) {
       // 時間切れや通信の切断も、混雑と同じくやり直す
       if (attempt >= WAITS_MS.length) throw error;
-      console.warn(`  Geminiに届かなかった（${(error as Error).name}）ので、${WAITS_MS[attempt]! / 1000}秒後にやり直します`);
+      console.warn(
+        `  Geminiに届かなかった（${(error as Error).name}）ので、${WAITS_MS[attempt]! / 1000}秒後にやり直します`,
+      );
       await new Promise((r) => setTimeout(r, WAITS_MS[attempt]));
       continue;
     }
     if (res.ok) {
-      const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+      const json = (await res.json()) as {
+        candidates?: {
+          content?: { parts?: { text?: string; thought?: boolean }[] };
+        }[];
+      };
       const text = (json.candidates?.[0]?.content?.parts ?? [])
         .filter((p) => !p.thought)
         .map((p) => p.text ?? "")
         .join("");
-      if (!text) throw new Error(`Geminiの答えが空でした：${JSON.stringify(json).slice(0, 300)}`);
+      if (!text)
+        throw new Error(
+          `Geminiの答えが空でした：${JSON.stringify(json).slice(0, 300)}`,
+        );
       return JSON.parse(text) as T;
     }
     const detail = (await res.text()).slice(0, 300);
     if (!RETRY_STATUSES.includes(res.status) || attempt >= WAITS_MS.length) {
       throw new Error(`Geminiのエラー（${res.status}）：${detail}`);
     }
-    console.warn(`  Geminiが${res.status}を返したので、${WAITS_MS[attempt]! / 1000}秒後にやり直します`);
+    console.warn(
+      `  Geminiが${res.status}を返したので、${WAITS_MS[attempt]! / 1000}秒後にやり直します`,
+    );
     await new Promise((r) => setTimeout(r, WAITS_MS[attempt]));
   }
 }

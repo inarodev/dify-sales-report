@@ -8,7 +8,9 @@ type Row = Record<string, SQLInputValue>;
 type SeedReport = Row & { id: number; activities: Row[] };
 
 const readSeed = <T>(name: string) =>
-  JSON.parse(readFileSync(join(process.cwd(), "data/seed", `${name}.json`), "utf8")) as T;
+  JSON.parse(
+    readFileSync(join(process.cwd(), "data/seed", `${name}.json`), "utf8"),
+  ) as T;
 
 /** 列名はシードのJSONのキーと同じ。値は「?」で渡す */
 function insertAll(db: Db, table: string, rows: Row[]) {
@@ -34,12 +36,20 @@ export function resetDb(db: Db) {
     insertAll(
       db,
       "daily_reports",
-      reports.map(({ id, member_id, report_date, submitted_at, note }) => ({ id, member_id, report_date, submitted_at, note })),
+      reports.map(({ id, member_id, report_date, submitted_at, note }) => ({
+        id,
+        member_id,
+        report_date,
+        submitted_at,
+        note,
+      })),
     );
     insertAll(
       db,
       "report_activities",
-      reports.flatMap((r) => r.activities.map((a) => ({ report_id: r.id, ...a }))),
+      reports.flatMap((r) =>
+        r.activities.map((a) => ({ report_id: r.id, ...a })),
+      ),
     );
   });
 }

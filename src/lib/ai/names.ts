@@ -4,7 +4,8 @@
 export function misspelledNames(text: string, names: string[]): string[] {
   // 正しい会社名の部分は先に消しておく。長い名前から消し、名前の一部だけが残らないようにする
   let rest = text;
-  for (const name of names.toSorted((a, b) => b.length - a.length)) rest = rest.replaceAll(name, "\n");
+  for (const name of names.toSorted((a, b) => b.length - a.length))
+    rest = rest.replaceAll(name, "\n");
   const found = new Set<string>();
   for (const name of names) {
     if (name.length < 4) continue;

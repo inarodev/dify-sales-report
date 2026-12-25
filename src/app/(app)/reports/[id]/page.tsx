@@ -7,7 +7,10 @@ import { requireMember } from "@/lib/session";
 
 export const metadata: Metadata = { title: "日報" };
 
-export default async function ReportPage({ params, searchParams }: PageProps<"/reports/[id]">) {
+export default async function ReportPage({
+  params,
+  searchParams,
+}: PageProps<"/reports/[id]">) {
   const member = await requireMember();
   const report = loadReport((await params).id, member);
   const { saved } = await searchParams;
@@ -30,13 +33,17 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/r
       </div>
       <p className="mt-1 text-sm text-ink-soft">
         {formatTime(report.submitted_at)}提出
-        {report.updated_at && `（${formatDate(report.updated_at.slice(0, 10))}${formatTime(report.updated_at)}に書き直し）`}
+        {report.updated_at &&
+          `（${formatDate(report.updated_at.slice(0, 10))}${formatTime(report.updated_at)}に書き直し）`}
       </p>
       <div className="mt-4 rounded border border-line bg-surface px-5">
         <ReportBody report={report} />
       </div>
       <p className="mt-6">
-        <Link href={member.role === "manager" ? "/reports" : "/my-reports"} className="text-navy underline underline-offset-4">
+        <Link
+          href={member.role === "manager" ? "/reports" : "/my-reports"}
+          className="text-navy underline underline-offset-4"
+        >
           一覧に戻る
         </Link>
       </p>

@@ -4,10 +4,22 @@ import type { ActivityType, DealKind, DealPhase } from "@/lib/domain";
 import type { ReportInput } from "@/lib/report-input";
 import { type Db, transaction } from "@/lib/db/client";
 
-export type Member = { id: string; name: string; call_name: string; role: "sales" | "manager"; email: string };
+export type Member = {
+  id: string;
+  name: string;
+  call_name: string;
+  role: "sales" | "manager";
+  email: string;
+};
 
 export type CustomerOption = { id: string; name: string; owner_id: string };
-export type DealOption = { id: string; customer_id: string; kind: DealKind; title: string; phase: DealPhase };
+export type DealOption = {
+  id: string;
+  customer_id: string;
+  kind: DealKind;
+  title: string;
+  phase: DealPhase;
+};
 
 export type Activity = {
   seq: number;
@@ -36,22 +48,43 @@ export type Report = {
 // node:sqliteの結果には型が付かないので、SELECTした列に合わせてここで型を付ける。
 // 結果はプロトタイプのない特殊なオブジェクトで、そのままではClient Componentに渡せないため、普通のオブジェクトに写す
 export const all = <T>(db: Db, sql: string, ...params: SQLInputValue[]) =>
-  db.prepare(sql).all(...params).map((row) => ({ ...row }) as T);
-export const get = <T>(db: Db, sql: string, ...params: SQLInputValue[]) => all<T>(db, sql, ...params)[0];
+  db
+    .prepare(sql)
+    .all(...params)
+    .map((row) => ({ ...row }) as T);
+export const get = <T>(db: Db, sql: string, ...params: SQLInputValue[]) =>
+  all<T>(db, sql, ...params)[0];
 
-export const listMembers = (db: Db) => all<Member>(db, "SELECT * FROM members ORDER BY role DESC, id");
-export const findMember = (db: Db, id: string) => get<Member>(db, "SELECT * FROM members WHERE id = ?", id);
+export const listMembers = (db: Db) =>
+  all<Member>(db, "SELECT * FROM members ORDER BY role DESC, id");
+export const findMember = (db: Db, id: string) =>
+  get<Member>(db, "SELECT * FROM members WHERE id = ?", id);
 
-export const listCustomers = (db: Db) => all<CustomerOption>(db, "SELECT id, name, owner_id FROM customers ORDER BY id");
+export const listCustomers = (db: Db) =>
+  all<CustomerOption>(
+    db,
+    "SELECT id, name, owner_id FROM customers ORDER BY id",
+  );
 
 /** 担当者の案件 */
 export const listDealsOf = (db: Db, memberId: string) =>
-  all<DealOption>(db, "SELECT id, customer_id, kind, title, phase FROM deals WHERE member_id = ? ORDER BY id", memberId);
+  all<DealOption>(
+    db,
+    "SELECT id, customer_id, kind, title, phase FROM deals WHERE member_id = ? ORDER BY id",
+    memberId,
+  );
 
-export type ReportFilter = { memberId?: string; customerId?: string; from?: string; to?: string; keyword?: string };
+export type ReportFilter = {
+  memberId?: string;
+  customerId?: string;
+  from?: string;
+  to?: string;
+  keyword?: string;
+};
 
 /** LIKEで特別な意味を持つ文字（%と_）を、ただの文字として探す */
-const likePattern = (keyword: string) => `%${keyword.replace(/[\\%_]/g, "\\$&")}%`;
+const likePattern = (keyword: string) =>
+  `%${keyword.replace(/[\\%_]/g, "\\$&")}%`;
 
 function whereOf(filter: ReportFilter) {
   const conditions: string[] = [];
@@ -64,7 +97,10 @@ function whereOf(filter: ReportFilter) {
   if (filter.from) add("r.report_date >= ?", filter.from);
   if (filter.to) add("r.report_date <= ?", filter.to);
   if (filter.customerId) {
-    add("EXISTS (SELECT 1 FROM report_activities a WHERE a.report_id = r.id AND a.customer_id = ?)", filter.customerId);
+    add(
+      "EXISTS (SELECT 1 FROM report_activities a WHERE a.report_id = r.id AND a.customer_id = ?)",
+      filter.customerId,
+    );
   }
   if (filter.keyword) {
     const p = likePattern(filter.keyword);
@@ -74,21 +110,35 @@ function whereOf(filter: ReportFilter) {
         WHERE a.report_id = r.id
           AND (a.content LIKE ? ESCAPE '\\' OR a.customer_said LIKE ? ESCAPE '\\' OR a.next_action LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\')
       ))`,
-      p, p, p, p, p,
+      p,
+      p,
+      p,
+      p,
+      p,
     );
   }
-  return { where: conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "", params };
+  return {
+    where: conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "",
+    params,
+  };
 }
 
 export function countReports(db: Db, filter: ReportFilter): number {
   const { where, params } = whereOf(filter);
-  return get<{ n: number }>(db, `SELECT count(*) AS n FROM daily_reports r ${where}`, ...params)!.n;
+  return get<{ n: number }>(
+    db,
+    `SELECT count(*) AS n FROM daily_reports r ${where}`,
+    ...params,
+  )!.n;
 }
 
 const REPORT_COLUMNS =
   "r.id, r.member_id, m.name AS member_name, r.report_date, r.note, r.submitted_at, r.updated_at";
 
-function withActivities(db: Db, reports: Omit<Report, "activities">[]): Report[] {
+function withActivities(
+  db: Db,
+  reports: Omit<Report, "activities">[],
+): Report[] {
   if (reports.length === 0) return [];
   // 日報ごとに問い合わせず、1回でまとめて取る
   const rows = all<Activity & { report_id: number }>(
@@ -107,13 +157,19 @@ function withActivities(db: Db, reports: Omit<Report, "activities">[]): Report[]
 }
 
 /** 新しい日付から順に、日報を活動と一緒に取る */
-export function listReports(db: Db, filter: ReportFilter, page: { limit: number; offset: number }): Report[] {
+export function listReports(
+  db: Db,
+  filter: ReportFilter,
+  page: { limit: number; offset: number },
+): Report[] {
   const { where, params } = whereOf(filter);
   const reports = all<Omit<Report, "activities">>(
     db,
     `SELECT ${REPORT_COLUMNS} FROM daily_reports r JOIN members m ON m.id = r.member_id
      ${where} ORDER BY r.report_date DESC, r.member_id LIMIT ? OFFSET ?`,
-    ...params, page.limit, page.offset,
+    ...params,
+    page.limit,
+    page.offset,
   );
   return withActivities(db, reports);
 }
@@ -128,15 +184,26 @@ export function findReport(db: Db, id: number): Report | undefined {
 }
 
 export const findReportIdByDate = (db: Db, memberId: string, date: string) =>
-  get<{ id: number }>(db, "SELECT id FROM daily_reports WHERE member_id = ? AND report_date = ?", memberId, date)?.id;
+  get<{ id: number }>(
+    db,
+    "SELECT id FROM daily_reports WHERE member_id = ? AND report_date = ?",
+    memberId,
+    date,
+  )?.id;
 
 /** 入力された訪問先と案件が、選べるものか（案件は本人のもので、訪問先と合っていること） */
-export function checkReferences(db: Db, memberId: string, input: ReportInput): string | null {
+export function checkReferences(
+  db: Db,
+  memberId: string,
+  input: ReportInput,
+): string | null {
   const customers = new Set(listCustomers(db).map((c) => c.id));
   const deals = new Map(listDealsOf(db, memberId).map((d) => [d.id, d]));
   for (const [i, a] of input.activities.entries()) {
-    if (a.customerId !== null && !customers.has(a.customerId)) return `活動${i + 1}の訪問先が見つかりません`;
-    if (a.dealId !== null && deals.get(a.dealId)?.customer_id !== a.customerId) return `活動${i + 1}の案件が訪問先と合っていません`;
+    if (a.customerId !== null && !customers.has(a.customerId))
+      return `活動${i + 1}の訪問先が見つかりません`;
+    if (a.dealId !== null && deals.get(a.dealId)?.customer_id !== a.customerId)
+      return `活動${i + 1}の案件が訪問先と合っていません`;
   }
   return null;
 }
@@ -147,14 +214,30 @@ function insertActivities(db: Db, reportId: number, input: ReportInput) {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   input.activities.forEach((a, i) => {
-    statement.run(reportId, i + 1, a.customerId, a.dealId, a.activityType, a.content, a.customerSaid, a.nextAction);
+    statement.run(
+      reportId,
+      i + 1,
+      a.customerId,
+      a.dealId,
+      a.activityType,
+      a.content,
+      a.customerSaid,
+      a.nextAction,
+    );
   });
 }
 
-export function createReport(db: Db, memberId: string, input: ReportInput, now: string): number {
+export function createReport(
+  db: Db,
+  memberId: string,
+  input: ReportInput,
+  now: string,
+): number {
   return transaction(db, () => {
     const { lastInsertRowid } = db
-      .prepare("INSERT INTO daily_reports (member_id, report_date, note, submitted_at) VALUES (?, ?, ?, ?)")
+      .prepare(
+        "INSERT INTO daily_reports (member_id, report_date, note, submitted_at) VALUES (?, ?, ?, ?)",
+      )
       .run(memberId, input.reportDate, input.note, now);
     const id = Number(lastInsertRowid);
     insertActivities(db, id, input);
@@ -163,9 +246,16 @@ export function createReport(db: Db, memberId: string, input: ReportInput, now: 
 }
 
 /** 日報を書き直す。日付と提出した日時は変えない */
-export function updateReport(db: Db, id: number, input: ReportInput, now: string) {
+export function updateReport(
+  db: Db,
+  id: number,
+  input: ReportInput,
+  now: string,
+) {
   transaction(db, () => {
-    db.prepare("UPDATE daily_reports SET note = ?, updated_at = ? WHERE id = ?").run(input.note, now, id);
+    db.prepare(
+      "UPDATE daily_reports SET note = ?, updated_at = ? WHERE id = ?",
+    ).run(input.note, now, id);
     db.prepare("DELETE FROM report_activities WHERE report_id = ?").run(id);
     insertActivities(db, id, input);
   });

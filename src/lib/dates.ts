@@ -20,7 +20,9 @@ export function formatDate(ymd: string): string {
 
 /** 日付はデモの「今日」、時刻は実際の日本時間にした、いまの日時 */
 export function nowIso(): string {
-  const time = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(11, 19);
+  const time = new Date(Date.now() + 9 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(11, 19);
   return `${today()}T${time}+09:00`;
 }
 
@@ -34,4 +36,5 @@ export function addDays(ymd: string, days: number): string {
 }
 
 /** 12/18（根拠の日報へのリンクなど、狭いところ用） */
-export const formatShort = (ymd: string) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;
+export const formatShort = (ymd: string) =>
+  `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;

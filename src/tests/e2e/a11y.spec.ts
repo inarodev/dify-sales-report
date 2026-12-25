@@ -1,12 +1,25 @@
 import type { Page } from "@playwright/test";
-import { expect, fillReport, loginAs, makeSummary, type MemberId, setDifyFailing, test } from "@/tests/e2e/support/app";
+import {
+  expect,
+  fillReport,
+  loginAs,
+  makeSummary,
+  type MemberId,
+  setDifyFailing,
+  test,
+} from "@/tests/e2e/support/app";
 import { findA11yViolations } from "@/tests/e2e/support/axe";
 
 // 全画面を、パソコンとスマホの幅で調べる。axe（WCAG 2のA・AA）の違反がなく、横にはみ出さないこと
 
-type Screen = { name: string; as?: MemberId; open: (page: Page) => Promise<void> };
+type Screen = {
+  name: string;
+  as?: MemberId;
+  open: (page: Page) => Promise<void>;
+};
 
-const heading = (page: Page, name: string) => expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+const heading = (page: Page, name: string) =>
+  expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 
 const SCREENS: Screen[] = [
   {
@@ -40,7 +53,9 @@ const SCREENS: Screen[] = [
       await page.goto("/reports/new");
       await fillReport(page);
       await page.getByRole("button", { name: "提出する" }).click();
-      await expect(page.getByText("AIからのひと声（まだ提出していません）")).toBeVisible();
+      await expect(
+        page.getByText("AIからのひと声（まだ提出していません）"),
+      ).toBeVisible();
     },
   },
   {
@@ -80,7 +95,9 @@ const SCREENS: Screen[] = [
     as: "boss",
     open: async (page) => {
       await page.goto("/today");
-      await expect(page.getByRole("button", { name: "前日分をまとめる" })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "前日分をまとめる" }),
+      ).toBeVisible();
     },
   },
   {
@@ -90,7 +107,9 @@ const SCREENS: Screen[] = [
       await setDifyFailing(true);
       await page.goto("/today");
       await page.getByRole("button", { name: "前日分をまとめる" }).click();
-      await expect(page.getByText("まとめの作成に失敗しました。")).toBeVisible();
+      await expect(
+        page.getByText("まとめの作成に失敗しました。"),
+      ).toBeVisible();
     },
   },
   { name: "今朝のまとめ（作った後）", as: "boss", open: makeSummary },
@@ -101,7 +120,9 @@ const SCREENS: Screen[] = [
       await makeSummary(page);
       await page.goto("/deals");
       await page.getByRole("button", { name: "確定する" }).first().click();
-      await expect(page.getByRole("status").filter({ hasText: "確定済み" })).toBeVisible();
+      await expect(
+        page.getByRole("status").filter({ hasText: "確定済み" }),
+      ).toBeVisible();
     },
   },
   {
@@ -110,7 +131,9 @@ const SCREENS: Screen[] = [
     open: async (page) => {
       await page.goto("/prep");
       await page.getByRole("button", { name: "準備を作る" }).click();
-      await expect(page.getByRole("heading", { name: "次の営業会議の話題" })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "次の営業会議の話題" }),
+      ).toBeVisible();
     },
   },
   {
@@ -127,9 +150,13 @@ const SCREENS: Screen[] = [
     as: "boss",
     open: async (page) => {
       await page.goto("/chat");
-      await page.getByRole("textbox", { name: "質問" }).fill("サンプル物流の件は？");
+      await page
+        .getByRole("textbox", { name: "質問" })
+        .fill("サンプル物流の件は？");
       await page.getByRole("button", { name: "質問する" }).click();
-      await expect(page.getByRole("log").getByRole("link", { name: "12/18 小池" })).toBeVisible();
+      await expect(
+        page.getByRole("log").getByRole("link", { name: "12/18 小池" }),
+      ).toBeVisible();
     },
   },
   {
@@ -142,7 +169,10 @@ const SCREENS: Screen[] = [
   },
 ];
 
-for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 667 }]) {
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 375, height: 667 },
+]) {
   test.describe(`幅${viewport.width}`, () => {
     test.use({ viewport });
     for (const { name, as, open } of SCREENS) {

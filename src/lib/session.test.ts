@@ -7,7 +7,13 @@ import { resetDb } from "@/lib/db/seed";
 
 // next/headersなどは、Node.jsだけでは拡張子がないと見つからない。Cookieを読む処理は、ここでは呼ばない
 registerHooks({
-  resolve: (specifier, context, nextResolve) => nextResolve(/^next\/(headers|navigation)$/.test(specifier) ? `${specifier}.js` : specifier, context),
+  resolve: (specifier, context, nextResolve) =>
+    nextResolve(
+      /^next\/(headers|navigation)$/.test(specifier)
+        ? `${specifier}.js`
+        : specifier,
+      context,
+    ),
 });
 const { canRead, homeOf } = await import("@/lib/session");
 const { loadReport } = await import("@/lib/report-access");
@@ -42,5 +48,14 @@ test("URLのIDから日報を取る。他人の日報は、ない日報と同じ
 });
 
 test("数字でないIDや大きすぎるIDは、「見つかりません」にする", () => {
-  for (const id of ["", "abc", "-1", "1.5", "1e2", `${own.id} OR 1=1`, "9".repeat(30)]) assert.throws(() => loadReport(id, manager), notFound, id);
+  for (const id of [
+    "",
+    "abc",
+    "-1",
+    "1.5",
+    "1e2",
+    `${own.id} OR 1=1`,
+    "9".repeat(30),
+  ])
+    assert.throws(() => loadReport(id, manager), notFound, id);
 });

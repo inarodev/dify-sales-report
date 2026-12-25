@@ -9,8 +9,20 @@ const STYLE: Record<Judgement, string> = {
 };
 
 /** 手当てが要りそうな順。一覧はこの順に並べる */
-export const JUDGEMENT_ORDER: Judgement[] = ["失注しそう", "止まっている", "もう一押し", "不明", "順調"];
+export const JUDGEMENT_ORDER: Judgement[] = [
+  "失注しそう",
+  "止まっている",
+  "もう一押し",
+  "不明",
+  "順調",
+];
 
 export function JudgementBadge({ judgement }: { judgement: Judgement }) {
-  return <span className={`inline-block rounded px-2 py-0.5 text-sm font-semibold whitespace-nowrap ${STYLE[judgement]}`}>{judgement}</span>;
+  return (
+    <span
+      className={`inline-block rounded px-2 py-0.5 text-sm font-semibold whitespace-nowrap ${STYLE[judgement]}`}
+    >
+      {judgement}
+    </span>
+  );
 }

@@ -16,20 +16,33 @@ const browser = await chromium.launch();
 
 /** その人でログインした、新しい画面 */
 async function open(memberId: string, path: string) {
-  const context = await browser.newContext({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 2, locale: "ja-JP" });
+  const context = await browser.newContext({
+    viewport: { width: 1200, height: 800 },
+    deviceScaleFactor: 2,
+    locale: "ja-JP",
+  });
   context.setDefaultTimeout(120_000);
-  await context.addCookies([{ name: "demo_member", value: memberId, url: BASE }]);
+  await context.addCookies([
+    { name: "demo_member", value: memberId, url: BASE },
+  ]);
   const page = await context.newPage();
   await page.goto(BASE + path);
-  const shot = (name: string) => page.screenshot({ path: join(OUT, `${name}.png`) });
+  const shot = (name: string) =>
+    page.screenshot({ path: join(OUT, `${name}.png`) });
   return { page, shot };
 }
 
 async function hint() {
   const { page, shot } = await open("m5", "/reports/new");
-  await page.getByRole("combobox", { name: /^活動の種類/ }).selectOption("見積もり提出");
-  await page.getByRole("combobox", { name: /^訪問先/ }).selectOption({ label: "サンプル広告" });
-  await page.getByRole("textbox", { name: /^商談内容/ }).fill("プロへの切り替えの見積もりについて、野口さんと電話で話しました。");
+  await page
+    .getByRole("combobox", { name: /^活動の種類/ })
+    .selectOption("見積もり提出");
+  await page
+    .getByRole("combobox", { name: /^訪問先/ })
+    .selectOption({ label: "サンプル広告" });
+  await page
+    .getByRole("textbox", { name: /^商談内容/ })
+    .fill("プロへの切り替えの見積もりについて、野口さんと電話で話しました。");
   await page.getByRole("button", { name: "提出する" }).click();
   await page.getByText("AIからのひと声").waitFor();
   // 入力欄からひと声までが1枚に入る高さにする
@@ -47,15 +60,22 @@ async function summary() {
   // AIの「失注しそう」を上司が直し、メモを付けて確定したところ
   await page.getByLabel("サンプル歯科の判定").selectOption("もう一押し");
   await page.getByLabel("サンプル歯科のメモ").fill("週明けに同行する");
-  await page.locator("form", { has: page.getByLabel("サンプル歯科の判定") }).getByRole("button").click();
+  await page
+    .locator("form", { has: page.getByLabel("サンプル歯科の判定") })
+    .getByRole("button")
+    .click();
   await page.getByText("確定済み1件").waitFor();
-  await page.getByLabel("サンプル歯科の判定").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await page
+    .getByLabel("サンプル歯科の判定")
+    .evaluate((el) => el.scrollIntoView({ block: "center" }));
   await shot("03-deals");
 }
 
 async function prep() {
   const { page, shot } = await open("boss", "/prep");
-  await page.getByLabel("何の準備をしますか").selectOption({ label: "小池 健一との1on1" });
+  await page
+    .getByLabel("何の準備をしますか")
+    .selectOption({ label: "小池 健一との1on1" });
   await page.getByRole("button", { name: "準備を作る" }).click();
   await page.getByRole("heading", { name: "小池 健一との1on1" }).waitFor();
   await shot("04-prep");
@@ -76,6 +96,10 @@ async function chat() {
 
 const scenes = { hint, summary, prep, charts, chat };
 const only = process.argv.slice(2);
-await Promise.all(Object.entries(scenes).map(([name, run]) => (only.length === 0 || only.includes(name) ? run() : undefined)));
+await Promise.all(
+  Object.entries(scenes).map(([name, run]) =>
+    only.length === 0 || only.includes(name) ? run() : undefined,
+  ),
+);
 await browser.close();
 console.log("demo-output/に書き出しました");

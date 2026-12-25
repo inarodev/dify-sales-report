@@ -9,7 +9,9 @@ import { requireMember } from "@/lib/session";
 
 export const metadata: Metadata = { title: "日報を書き直す" };
 
-export default async function EditReportPage({ params }: PageProps<"/reports/[id]/edit">) {
+export default async function EditReportPage({
+  params,
+}: PageProps<"/reports/[id]/edit">) {
   const member = await requireMember();
   const report = loadReport((await params).id, member);
   // 上司は読めるが、書き直せるのは本人だけ

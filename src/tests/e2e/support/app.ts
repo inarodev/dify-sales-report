@@ -1,21 +1,38 @@
 // どのテストも、DBとDifyの代わりのサーバーを初期状態に戻してから始める
-import { type BrowserContext, expect, type Page, test as base } from "@playwright/test";
+import {
+  type BrowserContext,
+  expect,
+  type Page,
+  test as base,
+} from "@playwright/test";
 import { resetE2eDb } from "@/tests/e2e/support/db";
 
 const FAKE_DIFY_URL = "http://localhost:3211";
 
 /** 失敗させるかどうかを切り替える。届いた依頼の記録も消える */
 export async function setDifyFailing(failing: boolean) {
-  const res = await fetch(`${FAKE_DIFY_URL}/__mode`, { method: "POST", body: JSON.stringify({ failing }) });
+  const res = await fetch(`${FAKE_DIFY_URL}/__mode`, {
+    method: "POST",
+    body: JSON.stringify({ failing }),
+  });
   expect(res.ok).toBe(true);
 }
 
-type Call = { path: string; body: { query?: string; conversation_id?: string; inputs?: Record<string, string> } };
+type Call = {
+  path: string;
+  body: {
+    query?: string;
+    conversation_id?: string;
+    inputs?: Record<string, string>;
+  };
+};
 
 /** Difyに届いた、AIへの依頼。保存のあとに裏で動くナレッジの同期は除く */
 export async function aiCalls(): Promise<Call[]> {
   const calls: Call[] = await (await fetch(`${FAKE_DIFY_URL}/__calls`)).json();
-  return calls.filter((c) => c.path === "/workflows/run" || c.path === "/chat-messages");
+  return calls.filter(
+    (c) => c.path === "/workflows/run" || c.path === "/chat-messages",
+  );
 }
 
 export const test = base.extend<{ freshState: void }>({
@@ -33,15 +50,23 @@ export { expect };
 export type MemberId = "m1" | "m2" | "m3" | "m4" | "m5" | "m6" | "boss";
 
 /** ログインの画面を通さず、Cookieで人を選ぶ（ログインの画面はaccess.spec.tsで確かめる） */
-export const loginAs = (context: BrowserContext, id: MemberId, baseURL = "http://localhost:3210") =>
-  context.addCookies([{ name: "demo_member", value: id, url: baseURL }]);
+export const loginAs = (
+  context: BrowserContext,
+  id: MemberId,
+  baseURL = "http://localhost:3210",
+) => context.addCookies([{ name: "demo_member", value: id, url: baseURL }]);
 
 /** 入力欄。見出しに「なくてもよい」やエラーが続くので、先頭で探す */
-export const field = (page: Page, label: string) => page.getByRole("textbox", { name: new RegExp(`^${label}`) });
-export const choice = (page: Page, label: string) => page.getByRole("combobox", { name: new RegExp(`^${label}`) });
+export const field = (page: Page, label: string) =>
+  page.getByRole("textbox", { name: new RegExp(`^${label}`) });
+export const choice = (page: Page, label: string) =>
+  page.getByRole("combobox", { name: new RegExp(`^${label}`) });
 
 /** 訪問先と商談内容を入れる。次のアクションを入れなければ、ひと声が返る */
-export async function fillReport(page: Page, { content = "条件を確認した。", nextAction = "" } = {}) {
+export async function fillReport(
+  page: Page,
+  { content = "条件を確認した。", nextAction = "" } = {},
+) {
   await choice(page, "訪問先").selectOption({ label: "サンプル精機" });
   await field(page, "商談内容").fill(content);
   await field(page, "次のアクション").fill(nextAction);
