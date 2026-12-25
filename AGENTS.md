@@ -9,7 +9,7 @@
 - どの案件でも：`docs/typescript.md`、`docs/markup.md`、`docs/tailwind.md`
 - Next.jsの案件：`docs/nextjs.md`、`docs/react.md`
 - Astroの案件：`docs/astro.md`（Reactの部品を使うときは`docs/react.md`も）
-- 資料：`docs/specification.md`（仕様）
+- 資料：`docs/specification.md`（仕様）、`docs/design.md`（見た目の決まり）
 
 資料とルールが食い違うときは、資料を優先する。
 
@@ -49,8 +49,8 @@
 
 ## このプロジェクトだけの決まり
 
-- UIライブラリ：なし（グラフだけRecharts）
-- デザインのデータはない。今の見た目を正とし、変えるときは報告する。セクションに英語の見出しは付けない（404とエラーのページには付ける）
+- UIライブラリ：shadcn/ui（Base UI版）。グラフだけRecharts。入れ方・寸法・色は`docs/design.md`に従う。`src/components/ui/`のshadcn/uiの部品は公式の書き方のまま残し、`docs/`の書き方のルールに合わせて書き換えない
+- デザインのデータはない。`docs/design.md`と今の見た目を正とし、変えるときは報告する。セクションに英語の見出しは付けない（404とエラーのページには付ける）
 - デプロイせず、ローカルで動かす。公開するURLがないので、`metadataBase`・`alternates.canonical`・`openGraph`・`twitter`・JSON-LD・`sitemap.ts`・`robots.ts`は置かず、全ページをnoindexにする。フッターに載せる内容がないので、`<footer>`も置かない
 - `"use cache"`と`cacheComponents`は使わない。画面のデータは人によって変わり、`npm run db:reset`（別のプロセス）でも変わるので、毎回DBから読む
 - ログインの前と後でページの枠が違うので、`<header>`と`<main>`は`src/app/layout.tsx`でなく、`login/layout.tsx`と`(app)/layout.tsx`に置く。ページの幅と左右の余白はページの`Container`が持ち、画面の中の見出し（`h2`）のあるまとまりは`Section`（`Container`を持たない）にする

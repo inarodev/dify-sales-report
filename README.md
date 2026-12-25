@@ -49,7 +49,7 @@ flowchart LR
 
 | 要素 | 使うもの |
 | --- | --- |
-| 社内アプリ | Next.js（App Router、TypeScript）、Tailwind CSS、Recharts |
+| 社内アプリ | Next.js（App Router、TypeScript）、Tailwind CSS、shadcn/ui、Recharts |
 | DB | SQLite（Node.jsに入っている`node:sqlite`） |
 | AI | Difyクラウド（ワークフロー1つ、チャットフロー1つ、ナレッジ） |
 | LLM | Gemini 3.5 Flash-Lite（まとめ・準備・チャット）、Gemini 3.1 Flash-Lite（ひと声）、Gemini Embedding（ナレッジの検索）。どれも無料枠 |

@@ -29,7 +29,7 @@ flowchart LR
 
 | 要素 | 使うもの |
 | --- | --- |
-| 社内アプリ | Next.js（App Router、TypeScript）、Tailwind CSS。ローカルだけで動かす |
+| 社内アプリ | Next.js（App Router、TypeScript）、Tailwind CSS、shadcn/ui。ローカルだけで動かす |
 | DB | SQLite（Node.jsに組み込みの`node:sqlite`。ORMは使わず、SQLを直接書く） |
 | AI | Difyクラウド（ワークフロー1つ、チャットフロー1つ）。DSL（YAML）をコードから作って読み込む |
 | ナレッジ | Difyのナレッジ。日報をナレッジAPIで同期する |
